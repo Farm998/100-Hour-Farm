@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>จัดการวันใช้งาน | Northstar</title>
+  <style>
+    * { box-sizing:border-box }
+    body { margin:0;min-height:100vh;padding:28px;background:#111827;color:#f3f4f6;font:14px Arial,"Noto Sans Thai",sans-serif }
+    main { max-width:1000px;margin:0 auto;padding:22px;border:1px solid #344761;border-radius:14px;background:#1b283b }
+    .top { display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin-bottom:18px }
+    h1 { margin:0;font-size:21px }
+    .top h1 { grid-column:2;justify-self:center;text-align:center }
+    .top a { grid-column:3;justify-self:end }
+    a { color:#d6a6ff;text-decoration:none }
+    a:hover { text-decoration:underline }
+    p { color:#c6d5e8;line-height:1.7 }
+    .table-wrap { overflow-x:auto }
+    table { width:100%;border-collapse:collapse;min-width:680px }
+    th,td { padding:11px 9px;border-bottom:1px solid #344761;text-align:left;vertical-align:middle }
+    th { color:#d6a6ff;font-weight:700 }
+    .muted { color:#aab8ca;font-size:12px }
+    .status-active { color:#72e0a6 }
+    .status-expired { color:#ff9aa6 }
+    .actions { display:flex;gap:8px;align-items:center;flex-wrap:wrap }
+    .grant { display:flex;gap:7px;align-items:center }
+    input { width:88px;height:36px;padding:0 9px;border:1px solid #405875;border-radius:7px;background:#172235;color:#fff;font:inherit }
+    button { min-height:36px;padding:0 12px;border:1px solid #806b32;border-radius:7px;color:#171717;background:linear-gradient(100deg,#b57b16,#d39a28);font:700 12px inherit;cursor:pointer }
+    button:disabled { opacity:.6;cursor:wait }
+    .reset-button { border-color:#82444e;color:#ffb4bb;background:#36232a }
+    .reset-button:hover { background:#4a2b33 }
+    .delete-button { border-color:#9b3543;color:#ffe1e4;background:#57232c }
+    .delete-button:hover { background:#71303a }
+    .permanent-button { border-color:#47744d;color:#b8f2bf;background:#203b31 }
+    .permanent-button:hover { background:#294b36 }
+    .permanent-button.cancel-permanent { border-color:#a855f7;color:#fff;background:linear-gradient(100deg,#7e22ce,#a855f7) }
+    .permanent-button.cancel-permanent:hover { background:linear-gradient(100deg,#8b2be0,#b56bf8) }
+    .notice { display:none;margin:14px 0;padding:11px 13px;border-radius:8px;background:#203b31;color:#9af0be }
+    .notice.show { display:block }
+    .notice.error { background:#43262b;color:#ffb4bb }
+    .temporary-password-panel { display:grid;gap:9px;margin:14px 0;padding:14px;border:1px solid #47744d;border-radius:9px;background:#203b31;color:#c6f5d2 }
+    .temporary-password-panel[hidden] { display:none }
+    .temporary-password-row { display:flex;align-items:center;gap:8px }
+    .temporary-password-row input { width:auto;min-width:0;flex:1;font-family:Consolas,monospace;font-size:15px;letter-spacing:.3px }
+    .temporary-password-panel p { margin:0;font-size:12px }
+    @media(max-width:600px) { body{padding:12px}main{padding:16px}.top{grid-template-columns:1fr;justify-items:center}.top h1{grid-column:1}.top a{grid-column:1;justify-self:center} }
+  </style>
+</head>
+<body>
+  <main>
+    <div class="top">
+      <h1>จัดการวันใช้งานของผู้ใช้</h1>
+      <a href="/ฟาม.html">กลับไปหน้าฟาร์ม</a>
+    </div>
+    <div class="notice" id="notice" role="status"></div>
+    <section class="temporary-password-panel" id="temporaryPasswordPanel" role="status" aria-label="รหัสผ่านชั่วคราว" hidden>
+      <strong>รหัสชั่วคราวของ <span id="temporaryPasswordUser"></span></strong>
+      <div class="temporary-password-row">
+        <input id="temporaryPasswordValue" type="text" readonly aria-label="รหัสผ่านชั่วคราว">
+        <button type="button" id="copyTemporaryPassword">คัดลอก</button>
+      </div>
+      <p>ส่งรหัสนี้ให้ผู้ใช้ และให้เปลี่ยนรหัสหลังเข้าสู่ระบบครั้งถัดไป</p>
+    </section>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>ผู้ใช้</th><th>สถานะ</th><th>หมดอายุ</th><th>เพิ่มวัน</th></tr></thead>
+        <tbody id="users"><tr><td colspan="4">กำลังโหลด...</td></tr></tbody>
+      </table>
+    </div>
+  </main>
+  <script>
+    const usersBody = document.querySelector('#users');
+    const notice = document.querySelector('#notice');
+    const temporaryPasswordPanel = document.querySelector('#temporaryPasswordPanel');
+    const temporaryPasswordValue = document.querySelector('#temporaryPasswordValue');
+    const dateFormat = new Intl.DateTimeFormat('th-TH', { dateStyle:'medium', timeStyle:'short' });
+    async function api(path, data) {
+      const response = await fetch(path, {
+        method: data ? 'POST' : 'GET',
+        headers: data ? { 'Content-Type':'application/json' } : {},
+        body: data ? JSON.stringify(data) : undefined,
+        credentials:'same-origin'
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'เกิดข้อผิดพลาด');
+      return result;
+    }
+    function showMessage(text, error = false) {
+      notice.textContent = text;
+      notice.classList.toggle('error', error);
+      notice.classList.add('show');
+    }
+    async function renderUsers() {
+      const { users } = await api('/api/admin/users');
+      usersBody.replaceChildren();
+      for (const user of users) {
+        const row = document.createElement('tr');
+        const identity = document.createElement('td');
+        const name = document.createElement('strong');
+        name.textContent = user.name;
+        identity.append(name);
+
+        const status = document.createElement('td');
+        status.className = user.isAdmin || user.hasAccess ? 'status-active' : 'status-expired';
+        status.textContent = user.isAdmin ? 'แอดมิน · ไม่จำกัดวัน' : (user.isPermanent ? 'ใช้งานถาวร' : (user.hasAccess ? 'ใช้งานได้' : 'หมดอายุ / รอเพิ่มวัน'));
+
+        const expiry = document.createElement('td');
+        expiry.textContent = user.isAdmin ? '—' : (user.isPermanent ? 'ถาวร' : (user.accessUntil ? dateFormat.format(new Date(user.accessUntil)) : 'ยังไม่ได้กำหนด'));
+
+        const action = document.createElement('td');
+        if (!user.isAdmin) {
+          const form = document.createElement('form');
+          form.className = 'grant';
+          const input = document.createElement('input');
+          input.type = 'number';
+          input.min = '1';
+          input.max = '3650';
+          input.step = '1';
+          input.value = '30';
+          input.setAttribute('aria-label', `จำนวนวันที่เพิ่มให้ ${user.name}`);
+          const button = document.createElement('button');
+          button.type = 'submit';
+          button.textContent = 'เพิ่มวัน';
+          form.append(input, button);
+          form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const days = Number(input.value);
+            if (!Number.isInteger(days) || days < 1 || days > 3650) {
+              showMessage('ใส่จำนวนวันตั้งแต่ 1 ถึง 3650 วัน', true);
+              return;
+            }
+            if (!window.confirm(`ยืนยันเพิ่มวันใช้งานให้ ${user.name} อีก ${days} วัน?`)) return;
+            button.disabled = true;
+            try {
+              await api('/api/admin/grant-days', { userId:user.id, days });
+              showMessage(`เพิ่มวันใช้งานให้ ${user.name} อีก ${days} วันแล้ว`);
+              await renderUsers();
+            } catch (error) {
+              showMessage(error.message, true);
+              button.disabled = false;
+            }
+          });
+          const permanentButton = document.createElement('button');
+          permanentButton.type = 'button';
+          permanentButton.className = 'permanent-button';
+          if (user.isPermanent) permanentButton.classList.add('cancel-permanent');
+          permanentButton.textContent = user.isPermanent ? 'ยกเลิกถาวร' : 'ตั้งถาวร';
+          permanentButton.addEventListener('click', async () => {
+            const permanent = !user.isPermanent;
+            const confirmation = permanent
+              ? `ตั้ง ID ${user.name} ให้ใช้งานถาวรใช่ไหม? ระบบจะเก็บวันหมดอายุเดิมไว้`
+              : `ยกเลิกการใช้งานถาวรของ ${user.name} และคืนวันหมดอายุเดิมใช่ไหม?`;
+            if (!window.confirm(confirmation)) return;
+            permanentButton.disabled = true;
+            try {
+              await api('/api/admin/permanent-access', { userId:user.id, permanent });
+              showMessage(permanent
+                ? `ตั้ง ID ${user.name} ให้ใช้งานถาวรแล้ว`
+                : `คืนวันหมดอายุเดิมให้ ${user.name} แล้ว`);
+              await renderUsers();
+            } catch (error) {
+              showMessage(error.message, true);
+              permanentButton.disabled = false;
+            }
+          });
+          const resetButton = document.createElement('button');
+          resetButton.type = 'button';
+          resetButton.className = 'reset-button';
+          resetButton.textContent = 'ตั้งรหัสผ่านใหม่';
+          resetButton.addEventListener('click', async () => {
+            if (!window.confirm(`สร้างรหัสชั่วคราวใหม่ให้ ${user.name}? รหัสเดิมจะใช้ไม่ได้ทันที`)) return;
+            resetButton.disabled = true;
+            try {
+              const result = await api('/api/admin/reset-password', { userId:user.id });
+              notice.classList.remove('show', 'error');
+              document.querySelector('#temporaryPasswordUser').textContent = result.name;
+              temporaryPasswordValue.value = result.temporaryPassword;
+              temporaryPasswordPanel.hidden = false;
+              await renderUsers();
+            } catch (error) {
+              showMessage(error.message, true);
+              resetButton.disabled = false;
+            }
+          });
+          const deleteButton = document.createElement('button');
+          deleteButton.type = 'button';
+          deleteButton.className = 'delete-button';
+          deleteButton.textContent = 'ลบ ID';
+          deleteButton.addEventListener('click', async () => {
+            if (!window.confirm(`ยืนยันลบ ID ${user.name}? บัญชีนี้จะเข้าสู่ระบบไม่ได้อีก`)) return;
+            deleteButton.disabled = true;
+            try {
+              await api('/api/admin/delete-user', { userId:user.id });
+              showMessage(`ลบ ID ${user.name} แล้ว`);
+              await renderUsers();
+            } catch (error) {
+              showMessage(error.message, true);
+              deleteButton.disabled = false;
+            }
+          });
+          const actions = document.createElement('div');
+          actions.className = 'actions';
+          actions.append(form, permanentButton, resetButton, deleteButton);
+          action.append(actions);
+        } else {
+          action.textContent = '—';
+        }
+        row.append(identity, status, expiry, action);
+        usersBody.append(row);
+      }
+      if (!users.length) usersBody.innerHTML = '<tr><td colspan="4">ยังไม่มีผู้ใช้</td></tr>';
+    }
+    document.querySelector('#copyTemporaryPassword').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(temporaryPasswordValue.value);
+        showMessage('คัดลอกรหัสชั่วคราวแล้ว');
+      } catch {
+        temporaryPasswordValue.focus();
+        temporaryPasswordValue.select();
+        showMessage('เลือกรหัสไว้แล้ว กด Ctrl+C เพื่อคัดลอก');
+      }
+    });
+    api('/api/me').then(({ user }) => {
+      if (!user) return window.location.assign('/');
+      if (!user.isAdmin) return window.location.assign(user.hasAccess ? '/ฟาม.html' : '/expired.html');
+      renderUsers().catch(error => showMessage(error.message, true));
+    }).catch(() => window.location.assign('/'));
+  </script>
+</body>
+</html>

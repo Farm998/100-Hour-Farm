@@ -1,0 +1,4368 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ฟาร์ม</title>
+
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      padding: 18px;
+      color: #f3f4f6;
+      background: #111827;
+      font: 14px Arial, sans-serif;
+    }
+
+    .layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      gap: 16px;
+      max-width: 1500px;
+      min-height: calc(100vh - 62px);
+      margin: 0 auto;
+    }
+
+    .panel {
+      position: relative;
+      min-width: 0;
+      padding: 14px;
+      border: 1px solid #344761;
+      border-radius: 12px;
+      background: #1b283b;
+    }
+
+    .logout-button {
+      position: absolute;
+      top: 8px;
+      right: 12px;
+      z-index: 2;
+      min-width: 108px;
+      height: 34px;
+      padding: 0 12px;
+      border: 1px solid #82444e;
+      border-radius: 7px;
+      color: #ffb4bb;
+      background: #36232a;
+      font-size: 12px;
+    }
+
+    .logout-button:hover {
+      background: #4a2b33;
+    }
+
+    .user-name {
+      position: absolute;
+      top: 8px;
+      left: 12px;
+      z-index: 2;
+      width: 147px;
+      height: 36px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid #405875;
+      border-radius: 7px;
+      color: #f3f4f6;
+      background: #172235;
+      font-size: 13px;
+      font-weight: 700;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      text-align: center;
+    }
+
+    .usage-countdown {
+      position: absolute;
+      top: 8px;
+      left: 164px;
+      z-index: 2;
+      width: 96px;
+      height: 36px;
+      padding: 0 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      border: 1px solid #405875;
+      border-radius: 7px;
+      color: #72e0a6;
+      background: #172235;
+      font-size: 10px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .admin-link {
+      position: absolute;
+      top: 8px;
+      right: 130px;
+      z-index: 2;
+      min-width: 108px;
+      height: 34px;
+      padding: 0 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border: 1px solid #806b32;
+      border-radius: 7px;
+      color: #facc15;
+      background: #342f20;
+      font-size: 12px;
+      text-decoration: none;
+    }
+
+    .admin-link[hidden] { display: none; }
+
+    .header,
+    .field,
+    .cost-row,
+    .total {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .header,
+    .history-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .page-switch-button {
+      position: absolute;
+      top: 12px;
+      left: 50%;
+      right: auto;
+      transform: translateX(-50%);
+      z-index: 1;
+      min-width: 74px;
+      height: 28px;
+      padding: 0 8px;
+      border: 1px solid #405875;
+      border-radius: 7px;
+      color: #cfe0fa;
+      background: #263951;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .history-panel.blank-page {
+      min-height: 444px;
+    }
+
+    .history-panel.blank-page > :not(.delete-day-modal):not(.summary-archive-page):not(#historyPageToggle) {
+      display: none;
+    }
+
+
+    .history-pagination {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      align-items: center;
+      gap: 8px;
+      margin: 14px 0 4px;
+    }
+
+    .history-pagination[hidden] { display: none; }
+    .history-pagination button,
+    .history-pagination span {
+      min-width: 42px;
+      height: 40px;
+      padding: 0 10px;
+      display: grid;
+      place-items: center;
+      border: 1px solid #405875;
+      border-radius: 6px;
+      color: #f3f4f6;
+      background: #263951;
+    }
+    .history-pagination button { cursor: pointer; }
+    .history-pagination button:hover { background: #344b69; }
+    .history-pagination button.active {
+      border-color: #df62f2;
+      background: #df62f2;
+      color: #fff;
+    }
+    .history-pagination button:disabled { opacity: .45; cursor: default; }
+    .history-pagination .history-page-arrow {
+      min-width: 34px;
+      border: 0;
+      background: transparent;
+      font-size: 24px;
+    }
+    .history-pagination .history-page-dots { border-color: transparent; background: transparent; }
+    .summary-archive-page {
+      display: none;
+      padding: 18px 12px;
+      color: #c6d5e8;
+    }
+
+    .history-panel.blank-page > .summary-archive-page {
+      display: block;
+      visibility: visible;
+    }
+
+    .summary-archive-page h2 {
+      text-align: center;
+      margin: 14px 0 12px
+      color: #f3f4f6;
+      font-size: 18px;
+    }
+
+    .summary-archive-list {
+      display: grid;
+      gap: 8px;
+      align-content: start;
+    }
+
+    #summaryArchivePagination:not([hidden]) {
+      position: absolute;
+      left: 28px;
+      right: 28px;
+      bottom: 72px;
+      margin: 0;
+    }
+
+    .summary-archive-row {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 30px;
+      align-items: center;
+      gap: 6px 8px;
+      padding: 10px 12px;
+      border: 1px solid #405875;
+      border-radius: 8px;
+      background: #22334a;
+    }
+
+    .summary-archive-date {
+      color: #f3f4f6;
+      font-weight: bold;
+    }
+
+    .summary-archive-delete {
+      width: 28px;
+      height: 28px;
+      padding: 0;
+      border: 1px solid #82444e;
+      border-radius: 7px;
+      color: #ff9aa6;
+      background: #3a2630;
+      font-size: 20px;
+      line-height: 1;
+    }
+    .summary-archive-details {
+      display: inline-flex;
+      justify-content: flex-end;
+      gap: 4px;
+      font-weight: bold;
+      text-align: right;
+    }
+
+    .summary-archive-z { color: #4ade80; }
+    .summary-archive-baht { color: #facc15; }    .history-header {
+      min-height: 50px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid #344761;
+      margin-bottom: 10px;
+    }
+
+    .header {
+      justify-content: flex-end;
+    }
+
+    .panel > .header {
+      flex-direction: row;
+      flex-wrap: nowrap;
+    }
+
+    .header h1 {
+      margin: 0 auto 0 0;
+      font-size: 17px;
+    }
+
+    h2 {
+      margin: 14px 0 8px;
+      font-size: 14px;
+    }
+
+    input,
+    select {
+      min-width: 0;
+      height: 38px;
+      padding: 0 10px;
+      border: 1px solid #405875;
+      border-radius: 9px;
+      color: #f3f4f6;
+      background: #172235;
+      font: inherit;
+    }
+
+    input:focus,
+    select:focus {
+      outline: 2px solid #6b9de0;
+      outline-offset: 1px;
+    }
+
+    .rate-label,
+    .unit,
+    .field-label {
+      color: #c6d5e8;
+      white-space: nowrap;
+    }
+
+
+    .field {
+      margin: 10px 0;
+    }
+
+    .field input {
+      flex: 1;
+    }
+
+    .cost-row {
+      margin-bottom: 8px;
+    }
+
+    .number {
+      width: 16px;
+      color: #a9bdd7;
+    }
+
+    .name {
+      flex: 1;
+    }
+
+    .quantity {
+      width: 64px;
+    }
+
+    .price {
+      width: 80px;
+    }
+
+    .currency {
+      width: 82px;
+    }
+
+    .remove {
+      border: 0;
+      color: #ff4d5d;
+      background: transparent;
+      font-size: 20px;
+      cursor: pointer;
+    }
+
+    button {
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .add-button {
+      display: block;
+      margin: 1px auto 0;
+      padding: 7px 11px;
+      border: 1px solid #405875;
+      border-radius: 8px;
+      color: #cfe0fa;
+      background: #263951;
+    }
+    .cost-row-actions {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 1px;
+    }
+
+    .cost-row-actions .add-button {
+      margin: 0;
+    }
+
+    .clear-all-costs-button {
+      border-color: #82444e;
+      color: #ff9aa6;
+      background: #3a2630;
+    }
+
+    
+
+    #costPresetSelect {
+      color: #38bdf8;
+      text-align: center;
+      text-align-last: center;
+    }
+
+    #costPresetSelect option {
+      color: #38bdf8;
+    }
+
+    .cost-presets {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-top: 9px;
+    }
+
+
+    .cost-presets select {
+      flex: 1 1 180px;
+    }
+
+    .preset-button {
+      padding: 7px 10px;
+      border: 1px solid #405875;
+      border-radius: 8px;
+      color: #cfe0fa;
+      background: #263951;
+    }
+
+    .preset-button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .preset-apply {
+      min-width: 38px;
+      color: #4ade80;
+      border-color: #2d7651;
+      background: #1d3a32;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .preset-reset {
+      min-width: 38px;
+      color: #ff9aa6;
+      border-color: #82444e;
+      background: #3a2630;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    .number-pad-dialog {
+      width: min(340px, 100%);
+    }
+
+    .number-pad-display {
+      width: 100%;
+      margin-bottom: 10px;
+      text-align: right;
+      font-size: 22px;
+    }
+
+    .number-pad-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+    }
+
+    .number-pad-grid button {
+      min-height: 44px;
+      border: 1px solid #405875;
+      border-radius: 8px;
+      color: #f3f4f6;
+      background: #263951;
+      font-size: 18px;
+    }
+
+    .preset-delete {
+      border-color: #82444e;
+      color: #ff9aa6;
+      background: #3a2630;
+    }
+
+    .total {
+      justify-content: space-between;
+      margin-top: 10px;
+      padding: 13px;
+      border: 1px solid #405875;
+      border-radius: 10px;
+      background: #22334a;
+    }
+
+    #total {
+      color: #ff4d5d;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .summary {
+      margin-top: 14px;
+    }
+
+    .summary-fields {
+      display: grid;
+      grid-template-columns: 90px minmax(0, 1fr) minmax(0, 1fr);
+      gap: 10px;
+    }
+
+    .summary-fields label {
+      display: flex;
+      min-width: 0;
+      flex-direction: column;
+      gap: 7px;
+      color: #c6d5e8;
+    }
+
+    .summary-fields input {
+      width: 100%;
+    }
+
+    .farm-after-label span {
+      display: flex;
+      min-height: 18px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 5px;
+    }
+
+    .bonus-toggle {
+      flex: 0 0 auto;
+      padding: 3px 7px;
+      border: 1px solid #405875;
+      border-radius: 12px;
+      color: #c6d5e8;
+      background: #263951;
+      font-size: 11px;
+    }
+
+    .bonus-toggle[aria-pressed="true"] {
+      color: #4ade80;
+      border-color: #4ade80;
+      background: #1d3a32;
+    }
+
+    .bonus-toggle.off {
+      color: #9aa9bd;
+      background: #172235;
+    }
+
+    .save-button {
+      width: 100%;
+      margin-top: 9px;
+      padding: 10px;
+      border: 1px solid #6478df;
+      border-radius: 9px;
+      color: white;
+      background: linear-gradient(100deg, #405bc2, #744bb0);
+      font-weight: bold;
+    }
+
+    .result {
+      display: grid;
+      gap: 8px;
+      margin-top: 12px;
+      padding: 12px;
+      border: 1px solid #405875;
+      border-radius: 10px;
+      background: #22334a;
+    }
+
+    .result > div {
+      display: flex;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .net-result {
+      padding-top: 8px;
+      border-top: 1px solid #405875;
+    }
+
+    #netAmount {
+      color: #4ade80;
+    }
+
+    /* ประวัติการฟาร์ม */
+    .history-panel {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .history-header {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .history-header h2 {
+      justify-self: start;
+      margin: 0;
+      font-size: 17px;
+    }
+
+    .history-total-value {
+      color: #facc15;
+    }
+
+    .history-currency {
+      color: #facc15;
+    }
+.history-total-baht {
+      grid-column: 1;
+      justify-self: start;
+      color: #f9fafb;
+      background: #000000;
+      border: 1px solid #405875;
+      border-radius: 8px;
+      padding: 5px 12px;
+      font-size: 2em;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .history-filter {
+      grid-column: 2;
+      grid-row: 1;
+      justify-self: end;
+    }
+
+    .history-filter {
+      min-width: 92px;
+      height: 34px;
+      padding: 0 7px;
+      font-size: 12px;
+    }
+
+    .delete-day-button {
+      grid-column: 3;
+      grid-row: 1;
+      display: inline-grid;
+      width: 30px;
+      height: 30px;
+      place-items: center;
+      padding: 0;
+      border: 1px solid #82444e;
+      border-radius: 7px;
+      color: #ff4d5d;
+      background: #3a2630;
+      font-size: 20px;
+      line-height: 1;
+      cursor: pointer;
+    }
+
+
+    .history-today-rate {
+      grid-column: 3;
+      grid-row: 3;
+      display: flex;
+      align-items: center;
+      justify-self: center;
+      gap: 5px;
+      color: #c6d5e8;
+      white-space: nowrap;
+      font-size: 12px;
+    }
+
+    .history-total-time {
+      grid-column: 1;
+      grid-row: 2;
+      justify-self: start;
+      color: #c6d5e8;
+      font-size: 14px;
+      white-space: nowrap;
+    }
+
+    #historyTotalTimeValue {
+      color: #4ade80;
+    }
+
+
+
+    .history-today-rate input {
+      width: 76px;
+      height: 34px;
+      padding: 0 7px;
+    }
+
+    .history-empty {
+      display: grid;
+      min-height: 200px;
+      place-items: center;
+      padding: 20px;
+      color: #a9bdd7;
+      text-align: center;
+    }
+
+    .history-empty[hidden] {
+      display: none;
+    }
+
+    .history-list {
+      display: grid;
+      gap: 10px;
+      margin-top: 12px;
+      max-height: none;
+      overflow: visible;
+      padding-right: 4px;
+    }
+
+    .history-day {
+      padding: 12px;
+      border: 1px solid #405875;
+      border-radius: 10px;
+      background: #22334a;
+    }
+
+    .history-delete-day {
+      grid-column: 6;
+      justify-self: end;
+      width: 30px;
+      height: 30px;
+      padding: 0;
+      border: 1px solid #82444e;
+      border-radius: 7px;
+      color: #ff9aa6;
+      background: #3a2630;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+    }
+    .history-summary {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 30px; auto auto auto;
+      align-items: center;
+      gap: 8px 12px;
+    }
+
+    .history-date,
+    .history-count {
+      color: #c6d5e8;
+      font-size: 18px;
+      font-weight: bold;
+    }
+
+    .history-date {
+      grid-column: 1;
+    }
+
+    .history-count {
+      display: inline-flex;
+      grid-column: 2;
+      align-items: center;
+      justify-self: center;
+      gap: 6px;
+    }
+
+    .history-gum-total {
+      color: #f472b6;
+    }
+
+    .history-gum-icon {
+      width: 28px;
+      height: 28px;
+      object-fit: contain;
+    }
+
+    .history-day-rate {
+      display: none;
+      grid-column: 3;
+      align-items: center;
+      justify-self: center;
+      gap: 5px;
+      color: #c6d5e8;
+      white-space: nowrap;
+    }
+
+    .history-day-rate input {
+      width: 82px;
+      height: 32px;
+      padding: 0 7px;
+      color: #f472b6;
+      text-align: center;
+    }
+
+    .history-profit {
+      display: flex;
+      grid-column: 4;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+      font-weight: bold;
+      text-align: right;
+    }
+
+    .history-z {
+      color: #4ade80;
+      background: #000000;
+      border: 1px solid #405875;
+      border-radius: 6px;
+      padding: 2px 6px;
+      white-space: nowrap;
+    }
+
+    .history-record-baht[data-baht-value^="-"] {
+      color: #ff6573;
+    }
+
+    .history-baht[data-baht-value^="-"] .history-baht-value {
+      color: #ff6573;
+    }
+
+    .history-baht {
+      color: #f9fafb;
+      background: #000000;
+      border: 1px solid #405875;
+      border-radius: 6px;
+      padding: 2px 6px;
+      white-space: nowrap;
+    }
+
+    .history-baht-value {
+      color: #facc15;
+    }
+
+    .toggle-history {
+      grid-column: 5;
+      padding: 5px 9px;
+      border: 1px solid #405875;
+      border-radius: 7px;
+      color: #cfe0fa;
+      background: #263951;
+      white-space: nowrap;
+    }
+
+    .history-records {
+      margin-top: 9px;
+    }
+
+    .history-record {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 30px; auto auto auto;
+      align-items: center;
+      gap: 10px;
+      padding-top: 9px;
+      margin-top: 9px;
+      border-top: 1px solid #405875;
+    }
+
+    .panel > h2 {
+      text-align: center;
+    }
+
+    .history-record-info {
+      grid-column: 1;
+      min-width: 0;
+      color: #c6d5e8;
+      font-size: 18px;
+      overflow-wrap: anywhere;
+      text-align: left;
+    }
+
+    .history-record-duration {
+      display: none;
+    }
+
+    .history-gum-count {
+      display: inline-flex;
+      grid-column: 2;
+      align-items: center;
+      justify-self: center;
+      gap: 6px;
+    }
+
+    .history-record-profit {
+      grid-column: 3;
+      color: #4ade80;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+
+    .history-record-baht {
+      grid-column: 4;
+      justify-self: center;
+      padding: 2px 6px;
+      border: 1px solid #405875;
+      border-radius: 6px;
+      color: #facc15;
+      background: #000000;
+      white-space: nowrap;
+    }
+    .delete-history {
+      grid-column: 5;
+      padding: 5px 9px;
+      border: 1px solid #82444e;
+      border-radius: 7px;
+      color: #ff9aa6;
+      background: #3a2630;
+    }
+
+    /* ตอนซ่อนยังเห็นวันที่ จำนวนรูป ช่องเรท และยอดบาท */
+    $13
+      justify-self: end;
+      align-self: center;
+      margin: 0;
+      padding: 5px 8px;
+      border: 1px solid #82444e;
+      border-radius: 8px;
+      color: #ff9aa6;
+      background: #3a2630;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+
+    .delete-day-modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgb(0 0 0 / 65%);
+    }
+
+    .delete-day-modal[hidden] {
+      display: none;
+    }
+
+    .delete-day-dialog {
+      width: min(420px, 100%);
+      padding: 18px;
+      border: 1px solid #405875;
+      border-radius: 12px;
+      background: #1b283b;
+      box-shadow: 0 18px 50px rgb(0 0 0 / 45%);
+    }
+
+    .delete-day-dialog h2 {
+      margin: 0 0 14px;
+    }
+
+    .delete-day-field {
+      display: grid;
+      gap: 7px;
+      color: #c6d5e8;
+    }
+
+    .delete-day-field select {
+      width: 100%;
+    }
+
+    .delete-day-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 14px;
+    }
+
+    .delete-day-actions {
+      flex-wrap: wrap;
+    }
+
+    .delete-day-actions button:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    .delete-day-actions .delete-last-7-days {
+      border-color: #806b32;
+      color: #facc15;
+      background: #342f20;
+    }
+
+    .delete-day-actions .delete-all-days {
+      border-color: #82444e;
+      color: #ff9aa6;
+      background: #3a2630;
+    }
+
+    .delete-day-actions button {
+      padding: 7px 11px;
+      border: 1px solid #405875;
+      border-radius: 8px;
+      color: #cfe0fa;
+      background: #263951;
+    }
+
+    .delete-day-actions .confirm-delete-day {
+      border-color: #82444e;
+      color: #ff9aa6;
+      background: #3a2630;
+    }
+    #confirmSaveCostPreset {
+      border-color: #22c55e;
+      color: #dcfce7;
+      background: #166534;
+    }
+    #confirmSaveCostPreset:hover {
+      background: #15803d;
+    }
+    #cancelSaveCostPreset {
+      border-color: #f87171;
+      color: #fecaca;
+      background: #7f1d1d;
+    }
+    #cancelSaveCostPreset:hover {
+      background: #991b1b;
+    }
+    .history-day.collapsed {
+      padding: 7px 10px;
+    }
+    .history-day.collapsed .history-records {
+      display: none;
+    }
+
+    .history-day.collapsed .history-day-rate {
+      display: flex;
+    }
+
+    @media (max-width: 900px) {
+      .layout {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      .history-header {
+        grid-template-columns: auto minmax(0, 1fr) auto;
+        gap: 8px;
+      }
+
+      .history-total-baht {
+        grid-column: 1;
+        grid-row: 1;
+        justify-self: start;
+        font-size: 1.5em;
+        padding: 4px 8px;
+      }
+
+      .history-total-time {
+        grid-column: 1;
+        grid-row: 2;
+      }
+
+      .history-today-rate {
+        grid-column: 2 / 4;
+        grid-row: 2;
+        justify-self: end;
+      }
+      .history-filter {
+        grid-column: 2;
+        grid-row: 1;
+        justify-self: end;
+      }
+
+      .delete-day-button {
+        grid-column: 3;
+        grid-row: 1;
+      }
+
+
+      .history-day-rate input {
+        width: 68px;
+      }
+    }
+
+    @media (max-width: 430px) {
+      .history-total-time {
+        grid-column: 1 / -1;
+        grid-row: 2;
+      }
+
+      .history-today-rate {
+        grid-column: 1 / -1;
+        grid-row: 3;
+        justify-self: start;
+      }
+      .history-header {
+        gap: 5px;
+      }
+
+      .history-total-baht {
+        font-size: 1.25em;
+        padding: 4px 6px;
+      }
+
+      .history-filter {
+        min-width: 82px;
+        height: 34px;
+        padding: 0 5px;
+      }
+
+      .delete-day-button {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        font-size: 18px;
+      }
+      body {
+        padding: 10px;
+      }
+
+      .header {
+        flex-wrap: wrap;
+      }
+
+      .rate-label {
+        margin-left: auto;
+      }
+
+      .summary-fields {
+        grid-template-columns: 70px minmax(0, 1fr) minmax(0, 1fr);
+        gap: 6px;
+      }
+
+      .summary-fields label {
+        font-size: 12px;
+      }
+
+      .bonus-toggle {
+        font-size: 10px;
+      }
+
+      .currency {
+        width: 72px;
+      }
+
+      .cost-row {
+        gap: 5px;
+      }
+
+      .history-date,
+      .history-count {
+        font-size: 15px;
+      }
+
+      .history-gum-icon {
+        width: 24px;
+        height: 24px;
+      }
+
+      .history-day-rate {
+        font-size: 12px;
+      }
+
+      .history-day-rate input {
+        width: 58px;
+      }
+
+      .history-record {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 30px; auto auto auto;
+        gap: 8px 6px;
+      }
+    }
+  
+    /* Preview redesign for the farm history panel */
+    .history-panel {
+      gap: 14px;
+      padding: 18px;
+      border-color: #3a506e;
+      background: radial-gradient(ellipse at top left, rgb(69 91 128 / 18%), transparent 55%), #1b283b;
+    }
+
+    .history-header {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+      grid-template-rows: auto auto auto;
+      position: relative;
+      align-items: center;
+      gap: 12px;
+      min-height: 0;
+      padding: 0 0 16px;
+      border-bottom: 1px solid #405875;
+      margin: 0;
+    }
+    .history-action-box {
+      position: absolute;
+      right: 0;
+      bottom: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      width: 180px;
+      height: 44px;
+      box-sizing: border-box;
+      padding: 4px 8px;
+      border: 1px solid #344761;
+      border-radius: 10px;
+      background: #22334a;
+    }
+    .history-action-popup-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 5000;
+      display: grid;
+      place-items: center;
+      background: rgb(0 0 0 / 58%);
+    }
+
+    .history-action-popup-overlay[hidden] {
+      display: none;
+    }
+
+    .history-action-popup {
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      width: 240px;
+      height: 60px;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      border: 1px solid #6478df;
+      border-radius: 12px;
+      background: #1b283b;
+      box-shadow: 0 18px 48px rgb(0 0 0 / 45%);
+    }
+
+    .history-action-popup .preset-reset {
+      color: #facc15;
+    }
+
+    .history-action-popup .preset-button {
+      width: 46px;
+      height: 38px;
+      padding: 0;
+    }
+
+    .history-action-box .preset-button {
+      width: 42px;
+      height: 34px;
+      padding: 0;
+    }.history-header .history-title {
+      grid-column: 1;
+      grid-row: 1;
+      justify-self: start;
+      margin: 0;
+      color: #f3f4f6;
+      font-size: 19px;
+      letter-spacing: .1px;
+    }
+
+    .history-total-baht {
+      grid-column: 1;
+      grid-row: 2;
+      display: flex;
+      align-items: center;
+      justify-self: stretch;
+      width: 100%;
+      min-width: 0;
+      box-sizing: border-box;
+      max-width: 100%;
+      padding: 14px 17px;
+      border: 1px solid #405875;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #172235, #243a54);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / 4%), 0 8px 20px rgb(8 13 24 / 16%);
+      color: #f9fafb;
+      font-size: 21px;
+      line-height: 1.2;
+    }
+
+    .history-current-date {
+      color: #c6d5e8;
+      font-weight: normal;
+      white-space: nowrap;
+    }
+
+    .history-total-time {
+      grid-column: 1;
+      grid-row: 3;
+      justify-self: start;
+      padding: 8px 11px;
+      border: 1px solid #344761;
+      border-radius: 10px;
+      background: #22334a;
+      color: #c6d5e8;
+      font-size: 12px;
+    }
+
+    .history-zero-box {
+      grid-column: 1 / 3;
+      grid-row: 3;
+      justify-self: center;
+      display: grid;
+      place-items: center;
+      width: min(232px, 100%);
+      height: 44px;
+      box-sizing: border-box;
+      border: 1px solid #344761;
+      border-radius: 10px;
+      background: #22334a;
+      color: #f472b6;
+      font-weight: 700;
+    }
+    .history-zero-value {
+      appearance: textfield;
+    }
+
+    .history-zero-value::-webkit-inner-spin-button,
+    .history-zero-value::-webkit-outer-spin-button {
+      appearance: none;
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .history-zero-value {
+      display: grid;
+      place-items: center;
+      width: 90%;
+      height: 32px;
+      box-sizing: border-box;
+      border: 1px solid #405875;
+      border-radius: 8px;
+      background: #172235;
+      color: #f472b6;
+      font-weight: 700;
+      text-align: center;
+      cursor: text;
+    
+    }
+
+
+    .history-today-rate {
+      grid-column: 2;
+      grid-row: 2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      justify-self: stretch;
+      width: 100%;
+      min-width: 0;
+      min-height: 56px;
+      box-sizing: border-box;
+      padding: 6px 9px;
+      border: 1px solid #344761;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #172235, #243a54);
+      font-size: 12px;
+    }
+
+    .history-today-rate input {
+      width: 80px;
+      height: 32px;
+      border-radius: 8px;
+    }
+
+    .history-filter {
+      grid-column: 2;
+      grid-row: 1;
+      min-width: 105px;
+      height: 36px;
+      border-radius: 9px;
+      background-color: #22334a;
+    }
+
+    .delete-day-button {
+      grid-column: 3;
+      grid-row: 1;
+      width: 36px;
+      height: 36px;
+      border-radius: 9px;
+      font-size: 21px;
+    }
+
+    .history-empty {
+      min-height: 250px;
+      border: 1px dashed #405875;
+      border-radius: 14px;
+      margin-top: 0;
+      background: linear-gradient(135deg, rgb(34 51 74 / 45%), rgb(23 34 53 / 35%));
+      color: #afc1d8;
+    }
+
+    .history-empty::before {
+      content: "◷";
+      display: block;
+      margin-bottom: 6px;
+      color: #7185a5;
+      font-size: 32px;
+      line-height: 1;
+    }
+
+    .history-list {
+      max-height: none;
+      margin-top: 0;
+      gap: 12px;
+    }
+history-day {
+      padding: 14px;
+      border-color: #405875;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #24364d, #203148);
+      box-shadow: 0 8px 18px rgb(8 13 24 / 12%);
+    }
+
+    .history-day.collapsed {
+      padding: 10px 12px;
+    }
+
+    .history-summary,
+    .history-record {
+      grid-template-columns: minmax(0, 1fr) 48px 92px 104px 48px;
+      gap: 10px;
+    }
+
+    .history-date {
+      color: #f3f4f6;
+      font-size: 16px;
+    }
+
+    .history-count {
+      font-size: 15px;
+    }
+
+    .history-profit {
+      gap: 7px;
+      font-size: 14px;
+    }
+
+    .history-record-baht[data-baht-value^="-"] {
+      color: #ff6573;
+    }
+
+    .history-baht[data-baht-value^="-"] .history-baht-value {
+      color: #ff6573;
+    }
+
+    .history-baht {
+      border-radius: 8px;
+      border-color: #405875;
+      background: #172235;
+      padding: 4px 7px;
+    }
+
+    .toggle-history {
+      padding: 7px 10px;
+      border-radius: 9px;
+      background: #2a405c;
+    }
+
+    .history-record {
+      grid-template-columns: minmax(0, 1fr) 48px 92px 104px 48px;
+      gap: 10px;
+      padding: 10px;
+      border: 1px solid #344761;
+      border-radius: 10px;
+      margin-top: 9px;
+      background: #1b283b;
+    }
+
+    .history-record-info {
+      color: #d5dfed;
+      font-size: 14px;
+    }
+
+    .history-record-baht {
+      border-radius: 7px;
+      background: #172235;
+    }
+
+    .delete-history {
+      padding: 6px 10px;
+      border-radius: 8px;
+    }
+
+    @media (max-width: 600px) {
+      .history-header {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 30px;
+        gap: 9px;
+      }
+    .history-action-box {
+      position: absolute;
+      right: 0;
+      bottom: 15px;
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      width: 180px;
+      height: 44px;
+      box-sizing: border-box;
+      padding: 4px 8px;
+      border: 1px solid #344761;
+      border-radius: 10px;
+      background: #22334a;
+    }
+    .history-action-popup-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 5000;
+      display: grid;
+      place-items: center;
+      background: rgb(0 0 0 / 58%);
+    }
+
+    .history-action-popup-overlay[hidden] {
+      display: none;
+    }
+
+    .history-action-popup {
+      display: flex;
+      align-items: center;
+      justify-content: space-evenly;
+      width: 240px;
+      height: 60px;
+      box-sizing: border-box;
+      padding: 6px 10px;
+      border: 1px solid #6478df;
+      border-radius: 12px;
+      background: #1b283b;
+      box-shadow: 0 18px 48px rgb(0 0 0 / 45%);
+    }
+
+    .history-action-popup .preset-reset {
+      color: #facc15;
+    }
+
+    .history-action-popup .preset-button {
+      width: 46px;
+      height: 38px;
+      padding: 0;
+    }
+
+    .history-action-box .preset-button {
+      width: 42px;
+      height: 34px;
+      padding: 0;
+    }.history-header .history-title {
+        font-size: 17px;
+      }
+
+      .history-total-baht {
+        grid-column: 1 / -1;
+        grid-row: 2;
+        font-size: 23px;
+        padding: 12px 14px;
+      }
+
+      .history-total-time {
+        grid-column: 1 / -1;
+        grid-row: 3;
+      }
+
+      .history-zero-box {
+        grid-column: 1 / -1;
+        grid-row: 5;
+      }
+    .history-zero-value {
+      appearance: textfield;
+    }
+
+    .history-zero-value::-webkit-inner-spin-button,
+    .history-zero-value::-webkit-outer-spin-button {
+      appearance: none;
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    .history-zero-value {
+      display: grid;
+      place-items: center;
+      width: 90%;
+      height: 32px;
+      box-sizing: border-box;
+      border: 1px solid #405875;
+      border-radius: 8px;
+      background: #172235;
+      color: #f472b6;
+      font-weight: 700;
+      text-align: center;
+      cursor: text;
+    
+    }
+.history-today-rate {
+        grid-column: 1 / -1;
+        grid-row: 4;
+        justify-self: start;
+      }
+
+
+      .history-date { grid-column: 1; grid-row: 1; }
+      .history-count { grid-column: 2; grid-row: 1; }
+      .history-day-rate { grid-column: 1; grid-row: 2; justify-self: start; }
+      .history-profit { grid-column: 1 / -1; grid-row: 2; justify-self: start; text-align: left; }
+      .toggle-history { grid-column: 2; grid-row: 2; justify-self: end; }
+      .history-delete-day { grid-column: 3; grid-row: 2; }
+
+      .history-record {
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr) 30px;
+        gap: 8px;
+      }
+
+      .history-record-info { grid-column: 1; grid-row: 1; }
+      .history-record-duration {
+      display: none;
+    }
+
+    .history-gum-count { grid-column: 2; grid-row: 1; }
+      .history-record-profit { grid-column: 1; grid-row: 2; }
+      .history-record-baht { grid-column: 1; grid-row: 3; justify-self: start; }
+      .delete-history { grid-column: 2; grid-row: 2 / 4; align-self: center; }
+    }
+
+    .history-total-value.negative,
+    .history-z.negative,
+    .history-baht-value.negative,
+    .history-record-profit.negative,
+    .history-record-baht.negative,
+    #netAmount.negative {
+      color: #ff6573 !important;
+    }
+  
+    @media (min-width: 601px) {
+      .history-day:not(.collapsed) .history-summary {
+        grid-template-columns: minmax(0, 1.2fr) 64px minmax(180px, 1fr) 52px auto 30px;
+        gap: 10px;
+      }
+
+      .history-day.collapsed .history-summary {
+        grid-template-columns: auto auto auto minmax(150px, 1fr) auto 30px;
+        gap: 8px;
+      }
+
+      .history-day .history-count {
+        min-height: 34px;
+        padding: 3px 7px;
+        border: 1px solid #344761;
+        border-radius: 9px;
+        background: #172235;
+      }
+
+      .history-day .history-profit {
+        min-height: 34px;
+        padding: 5px 8px;
+        border: 1px solid #344761;
+        border-radius: 9px;
+        background: #1b283b;
+      }
+
+      .history-day .history-count {
+        justify-self: center;
+      }
+
+      .history-day .history-profit {
+        grid-column: auto;
+      }
+
+      .history-day .toggle-history {
+        grid-column: auto;
+        justify-self: end;
+      }
+    }
+  
+    .summary-fields .summary-field-label {
+      display: flex;
+      min-height: 24px;
+      align-items: center;
+      gap: 6px;
+      color: #c6d5e8;
+      white-space: nowrap;
+      line-height: 1.2;
+    }
+
+    .summary-fields .farm-after-label .summary-field-label {
+      justify-content: space-between;
+    }
+  
+    .number-pad-actions {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      width: min(226px, 100%);
+      gap: 8px;
+      margin-left: auto;
+    }
+
+    .number-pad-actions button {
+      width: 100%;
+      min-height: 42px;
+    }
+  
+    .number-pad-confirm {
+      font-size: 22px;
+      border-color: #2d7651 !important;
+      color: #4ade80 !important;
+      background: #1d3a32 !important;
+      font-weight: 700;
+    }
+
+    .number-pad-cancel {
+      font-size: 22px;
+      border-color: #82444e !important;
+      color: #ff9aa6 !important;
+      background: #3a2630 !important;
+    }
+  
+    #pricePadModal {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 5000 !important;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgb(0 0 0 / 58%);
+    }
+
+    #pricePadModal[hidden] {
+      display: none !important;
+    }
+
+    #pricePadModal .number-pad-dialog {
+      width: min(340px, calc(100vw - 32px));
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      margin: auto;
+    }
+  
+    .history-today-rate input {
+      color: #f472b6;
+      font-weight: 700;
+      text-align: center;
+    }
+  
+    #deleteDayModal {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 5000 !important;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+      background: rgb(0 0 0 / 58%);
+    }
+
+    #deleteDayModal[hidden] {
+      display: none !important;
+    }
+
+    .history-restore-box {
+      display: grid;
+      gap: 8px;
+      margin: 12px 0;
+      padding: 12px;
+      border: 1px solid #62543c;
+      border-radius: 10px;
+      background: #27231d;
+    }
+
+    .history-restore-box h3 {
+      margin: 0;
+      font-size: 14px;
+    }
+
+    .history-restore-box label {
+      color: #d7c7a8;
+      font-size: 12px;
+    }
+
+    .history-restore-box select,
+    .history-restore-box button {
+      width: 100%;
+    }
+
+    .history-restore-box button {
+      border-color: #547b5a;
+      color: #c4f0c7;
+      background: #263629;
+    }
+    .history-restore-box {
+      box-sizing: border-box;
+      gap: 10px;
+      padding: 14px;
+    }
+
+    .history-restore-box h3 {
+      line-height: 1.4;
+    }
+
+    .history-restore-box p {
+      margin: 0;
+      min-height: 20px;
+      color: #cbbd9f;
+      line-height: 1.5;
+    }
+
+    .history-restore-box button {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-sizing: border-box;
+      min-height: 36px;
+      padding: 7px 12px;
+      border: 1px solid #547b5a;
+      border-radius: 8px;
+      font-weight: 700;
+      line-height: 1.3;
+      cursor: pointer;
+    }
+
+    .history-restore-box button:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+    #deleteHistoryDayConfirmModal {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 5001 !important;
+      display: grid !important;
+      place-items: center !important;
+      padding: 16px;
+      background: rgb(0 0 0 / 58%);
+    }
+
+    #deleteHistoryDayConfirmModal .delete-day-dialog {
+      width: min(420px, calc(100vw - 32px));
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      margin: auto;
+    }
+
+    #deleteHistoryDayConfirmModal[hidden] {
+      display: none !important;
+    }
+
+    #deleteHistoryDayConfirmText {
+      margin: 0 0 14px;
+      color: #d7c7a8;
+      line-height: 1.5;
+    }
+deleteDayModal .delete-day-dialog {
+      width: min(420px, calc(100vw - 32px));
+      max-height: calc(100vh - 32px);
+      overflow-y: auto;
+      margin: auto;
+    }
+  
+    .history-day.collapsed .history-profit {
+      position: relative;
+      justify-content: flex-start;
+    }
+
+
+  
+    /* Compact history rows so page controls stay within the panel. */
+    .history-day { padding: 8px 10px; }
+
+    #clearHistoryAdjustmentsButton {
+      border-color: #805c3f;
+      color: #c58b5a;
+      background: #3a2b20;
+    }
+
+    #historyZeroValue {
+      color: #c084fc;
+    }
+      .history-header {
+      box-sizing: border-box;
+      padding: 8px;
+      border: 1px solid #405875;
+      border-radius: 10px;
+      background: linear-gradient(135deg, #18263a 0%, #263b56 52%, #1b2c43 100%);
+      margin-bottom: 10px;
+    }
+      @media (min-width: 601px) {
+      .history-header .history-total-baht,
+      .history-header .history-today-rate {
+        transform: translateX(20px);
+      }
+    }
+
+    .history-header .history-action-box {
+      right: 10px;
+      bottom: 7px;
+    }
+      .history-header .delete-day-button {
+      position: absolute;
+      top: -14px;
+      right: -15px;
+      grid-column: auto;
+      grid-row: auto;
+    }
+      /* Theme 2: charcoal and amber */
+    body {
+      color: #f7f4ed;
+      background: #151515;
+    }
+
+    .panel {
+      border-color: #514534;
+      background: #252525;
+    }
+
+    input,
+    select,
+    textarea {
+      color: #f7f4ed;
+      border-color: #62543c;
+      background-color: #201e1b;
+    }
+
+    input:focus,
+    select:focus,
+    textarea:focus {
+      outline-color: #d6a23a;
+    }
+
+    .history-header {
+      border-color: #62543c;
+      background: linear-gradient(135deg, #302c25 0%, #3a342a 52%, #25231e 100%);
+    }
+
+    .history-total-baht,
+    .history-today-rate {
+      border-color: #62543c;
+      background: linear-gradient(135deg, #34302a, #3b352b);
+      color: #f7f4ed;
+    }
+
+    .history-total-time,
+    .history-zero-box,
+    .history-action-box,
+    .history-day,
+    .history-record,
+    .history-empty,
+    .history-baht,
+    .history-record-baht,
+    .result,
+    .delete-day-dialog,
+    .summary-archive-row,
+    .cost-row,
+    .total {
+      border-color: #62543c;
+      background-color: #34302a;
+    }
+
+    .history-day {
+      background: linear-gradient(135deg, #38332b, #2d2a25);
+      box-shadow: 0 8px 18px rgb(0 0 0 / 16%);
+    }
+
+    .history-record,
+    .history-baht,
+    .history-record-baht {
+      background: #24221d;
+    }
+
+    .history-date,
+    .history-count,
+    .history-record-info,
+    .delete-day-field,
+    .rate-label,
+    .unit,
+    .field-label {
+      color: #eee0c1;
+    }
+
+    .history-filter,
+    .page-switch-button,
+    .history-pagination button,
+    .history-pagination span,
+    .add-button,
+    .toggle-history,
+    .delete-day-actions button {
+      border-color: #62543c;
+      color: #eee0c1;
+      background: #34302a;
+    }
+
+    .history-action-popup,
+    .number-pad-dialog {
+      border-color: #62543c;
+      background: #25221d;
+    }
+
+    .history-action-box {
+      border-color: #62543c;
+      background: #34302a;
+    }
+
+    #costPresetSelect,
+    #costPresetSelect option {
+      color: #f0b429;
+    }
+
+    #historyTotalBaht,
+    #historyTotalBaht .history-currency,
+    .history-baht,
+    .history-record-baht {
+      color: #f0b429;
+    }
+
+    #historyZeroValue {
+      border-color: #62543c;
+      background: #201e1b;
+      color: #d6a6ff;
+    }
+
+    #todayRateInput,
+    .history-today-rate input {
+      border-color: #62543c;
+      background: #201e1b;
+      color: #d6a6ff;
+    }
+
+    #saveButton,
+    .save-button {
+      border-color: #c38c24;
+      color: #171717;
+      background: linear-gradient(100deg, #b57b16, #d39a28);
+    }
+
+    #confirmDeleteDay {
+      border-color: #b33445;
+      color: #fff;
+      background: linear-gradient(100deg, #a91f32, #d93446);
+    }
+
+    #clearHistoryAdjustmentsButton {
+      border-color: #8b6b4b;
+      color: #d6a56f;
+      background: #3b3024;
+    }
+
+    .history-pagination button.active {
+      border-color: #d39a28;
+      color: #171717;
+      background: #d39a28;
+    }
+      .history-day.collapsed .history-profit {
+      justify-content: space-evenly;
+      gap: 0;
+    }
+      .history-day.collapsed .history-profit {
+      background: #201e1b;
+      border-color: #62543c;
+      justify-content: space-evenly;
+      gap: 0;
+    }
+
+    .history-day.collapsed .history-z,
+    .history-day.collapsed .history-baht {
+      background: #201e1b;
+      border-color: #62543c;
+    }
+
+    .history-day.collapsed .history-baht .history-currency {
+      margin-left: 4px;
+    }
+      .history-day .history-count {
+      border-color: #62543c;
+      background: #34302a;
+    }
+
+    .history-day .history-gum-total {
+      color: #f0b429;
+    }
+
+    .history-day .history-profit {
+      border-color: #62543c;
+      background: #34302a;
+    }
+
+    .history-day .history-z,
+    .history-day .history-baht {
+      border-color: #62543c;
+      background: #201e1b;
+    }
+      /* Match the history controls to profit box 1 */
+    .history-day .history-count,
+    .history-day .history-profit {
+      border-color: #405875;
+      background: #1b283b;
+    }
+
+    .history-day .history-z,
+    .history-day .history-baht {
+      border-color: #405875;
+      background: #000000;
+    }
+
+    #historyFilter {
+      border-color: #405875;
+      color: #eee0c1;
+      background-color: #1b283b;
+    }
+
+    #historyTotalBaht .history-total-value {
+      color: #facc15;
+    }
+      .history-day .history-count,
+    .history-day .history-profit,
+    .history-day .history-z,
+    .history-day .history-baht {
+      border-color: #62543c;
+      background: #201e1b;
+    }
+
+    #historyFilter {
+      border-color: #62543c;
+      background-color: #201e1b;
+    }
+    #historyTotalBaht .history-total-value {
+      margin-left: 8px;
+    }
+
+    #historyFilter {
+      text-align: center;
+      text-align-last: center;
+    }
+    #historyPopupDollarButton {
+      color: #201e1b;
+      border-color: #facc15;
+      background: #facc15;
+    }
+    #historyPopupDollarButton:hover {
+      background: #fde047;
+    }
+    #clearAllCostItemsButton {
+      border-color: #f87171;
+      color: #fecaca;
+      background: #4a2529;
+    }
+    #clearAllCostItemsButton:hover {
+      background: #5a2a30;
+    }
+    .history-empty {
+      border: 1px dashed #62543c;
+      border-radius: 12px;
+      color: #eee0c1;
+      background: linear-gradient(135deg, #34302a, #25221d);
+    }
+    #historyZeroValue,
+    .history-total-amount-box,
+    #netAmount,
+    #netBahtAmount {
+      border: 1px solid #62543c;
+      border-radius: 8px;
+      background: #201e1b;
+      padding: 4px 8px;
+      box-sizing: border-box;
+    }
+
+    #historyZeroValue {
+      min-height: 34px;
+    }
+
+    .history-total-amount-box {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    #netAmount,
+    #netBahtAmount {
+      display: inline-block;
+    }
+    #rateEditModal {
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 5000 !important;
+      display: grid;
+      place-items: center;
+      padding: 16px;
+    }
+
+    #rateEditModal[hidden] {
+      display: none !important;
+    }
+    #runCount {
+      text-align: center;
+    }
+    #historyList {
+      align-content: start;
+      padding-bottom: 58px;
+    }
+
+    #historyList .history-day {
+      padding: 4px;
+    }
+
+    .history-panel > #historyPagination:not([hidden]) {
+      position: absolute;
+      left: 14px;
+      right: 14px;
+      bottom: 20px;
+      margin: 0;
+    }</style>
+</head>
+
+<body>
+  <main class="layout">
+    <section class="panel history-panel">
+      <button class="page-switch-button" id="historyPageToggle" type="button" aria-pressed="false">&#x0E41;&#x0E2A;&#x0E14;&#x0E07;&#x0E1B;&#x0E23;&#x0E30;&#x0E27;&#x0E31;&#x0E15;&#x0E34;</button>
+      <header class="history-header">
+        <h2 class="history-title">ประวัติการฟาร์ม</h2>
+        <strong class="history-total-baht" id="historyTotalBaht">
+          รวมเงินบาท: 0 $
+        </strong>
+        <strong class="history-total-time">
+          &#x0E40;&#x0E27;&#x0E25;&#x0E32;&#x0E23;&#x0E27;&#x0E21;: <span id="historyTotalTimeValue">00:00:00</span>
+        </strong>
+        <div class="history-zero-box" aria-label="ตัวเลขแก้ไขได้"><input id="historyZeroValue" class="history-zero-value" type="number" value="0" inputmode="none" aria-label="ตัวเลขแก้ไขได้"></div>
+        <label class="history-today-rate" for="todayRateInput">
+          &#x0E40;&#x0E23;&#x0E17;&#x0E27;&#x0E31;&#x0E19;&#x0E19;&#x0E35;&#x0E49; 1 M =
+          <input id="todayRateInput" type="number" inputmode="none" min="0" step="any" value="0" aria-label="&#x0E40;&#x0E23;&#x0E17;&#x0E27;&#x0E31;&#x0E19;&#x0E19;&#x0E35;&#x0E49;">
+          <span>&#x0E1A;&#x0E32;&#x0E17;</span>
+        </label>
+        <div class="history-action-box"><button class="preset-button preset-apply" id="applyCostPresetButton" type="button" aria-label="ใช้ชุดรายการต้นทุนที่เลือก" title="ใช้ชุดที่เลือก" disabled>+</button><button class="preset-button preset-reset" id="resetCostItemsButton" type="button" aria-label="รีเซ็ตรายการต้นทุน" title="รีเซ็ตรายการต้นทุน">-</button><button class="preset-button preset-reset" id="clearHistoryAdjustmentsButton" type="button" aria-label="ล้างค่าบวกและลบที่ทำไป" title="ล้างค่าบวกและลบที่ทำไป" style="width:52px;font-size:12px;">ล้าง</button></div>
+        <select id="historyFilter" class="history-filter" aria-label="วันที่ประวัติ">
+          <option value="today" selected>วันนี้</option>
+          <option value="7">ย้อนหลัง 7 วัน</option>
+          <option value="15">ย้อนหลัง 15 วัน</option>
+          <option value="all">ทั้งหมด</option>
+        </select>
+        <button class="delete-day-button" id="deleteDayButton" type="button" aria-label="&#x0E25;&#x0E1A;&#x0E27;&#x0E31;&#x0E19;" title="&#x0E25;&#x0E1A;&#x0E27;&#x0E31;&#x0E19;">&times;</button>
+      </header>
+
+      <div class="history-empty" id="historyEmpty">
+        ไม่มีประวัติการฟาร์มในช่วงที่เลือก
+      </div>
+
+      <div class="history-list" id="historyList"></div>
+      <nav class="history-pagination" id="historyPagination" aria-label="แบ่งหน้าประวัติ"></nav>
+      <section class="summary-archive-page" aria-label="&#x0E2A;&#x0E23;&#x0E38;&#x0E1B;">
+        <h2>&#x0E2A;&#x0E23;&#x0E38;&#x0E1B;</h2>
+        <div class="summary-archive-list" id="summaryArchiveList"></div>
+        <nav class="history-pagination" id="summaryArchivePagination" aria-label="แบ่งหน้าสรุป" hidden></nav>
+      </section>
+
+<div class="delete-day-modal" id="deleteDayModal" hidden>
+        <section class="delete-day-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteDayTitle">
+          <h2 id="deleteDayTitle">ลบวันทั้งหมดและรีเซ็ท</h2>
+          <section class="history-restore-box" aria-labelledby="historyRestoreTitle">
+            <h3 id="historyRestoreTitle">กู้คืนวันทั้งหมดของเดือนปัจจุบัน</h3>
+            <p id="restoreHistoryDayStatus"></p>
+            <button id="restoreHistoryDayButton" type="button">กู้คืนทั้งหมดของเดือนนี้</button>
+          </section>
+          
+          <div class="delete-day-actions">
+            <button id="cancelDeleteDay" type="button">&#x0E22;&#x0E01;&#x0E40;&#x0E25;&#x0E34;&#x0E01;</button>
+            
+            <button class="delete-all-days" id="deleteAllDaysButton" type="button">ลบวันทั้งหมดและรีเซ็ท</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="delete-day-modal" id="deleteHistoryDayConfirmModal" hidden>
+        <section class="delete-day-dialog" role="dialog" aria-modal="true" aria-labelledby="deleteHistoryDayConfirmTitle">
+          <h2 id="deleteHistoryDayConfirmTitle">ยืนยันลบประวัติวันนี้</h2>
+          <p id="deleteHistoryDayConfirmText"></p>
+          <div class="delete-day-actions">
+            <button id="cancelHistoryDayDelete" type="button">ยกเลิก</button>
+            <button class="confirm-delete-day" id="confirmHistoryDayDelete" type="button">ลบวันนี้</button>
+          </div>
+        </section>
+      </div>
+      <div class="delete-day-modal" id="rateEditModal" hidden>
+        <section class="delete-day-dialog" role="dialog" aria-modal="true" aria-labelledby="rateEditTitle">
+          <h2 id="rateEditTitle">&#x0E41;&#x0E01;&#x0E49;&#x0E2D;&#x0E31;&#x0E15;&#x0E23;&#x0E32;&#x0E41;&#x0E25;&#x0E01;&#x0E40;&#x0E1B;&#x0E25;&#x0E35;&#x0E48;&#x0E22;&#x0E19;</h2>
+          <p id="rateEditDate"></p>
+          <label class="delete-day-field" for="rateEditValue">
+            1 M =
+            <input id="rateEditValue" type="number" min="0" step="any" value="0">
+            <span>บาท</span>
+          </label>
+          <div class="delete-day-actions">
+            <button id="cancelRateEdit" type="button">ยกเลิก</button>
+            <button class="confirm-delete-day" id="saveRateEdit" type="button">บันทึก</button>
+          </div>
+        </section>
+      </div>
+    </section>
+
+    <section class="panel">
+      <span class="user-name" id="currentUserName" aria-label="ชื่อผู้ใช้"></span>
+      <span class="usage-countdown" id="usageCountdown" aria-label="เวลาวันใช้งาน"></span>
+      <a class="admin-link" id="adminLink" href="/admin.html" hidden>จัดการวันใช้งาน</a>
+      <button class="logout-button" id="logoutButton" type="button">ออกจากระบบ</button>
+      <h2>รายการต้นทุน</h2>
+      <section id="items"></section>
+      <datalist id="itemNameOptions">
+        <option value="GUM"></option>
+        <option value="วิง"></option>
+        <option value="ยาเร่ง"></option>
+        <option value="บัพ"></option>
+        <option value="อื่นๆ"></option>
+      </datalist>
+
+      <div class="cost-row-actions">
+        <button class="add-button" id="addButton" type="button">
+          + เพิ่มรายการต้นทุน
+        </button>
+        <button class="add-button clear-all-costs-button" id="clearAllCostItemsButton" type="button" aria-label="ลบรายการต้นทุนทั้งหมด" title="ลบรายการต้นทุนทั้งหมด">
+          − ลบรายการทั้งหมด
+        </button>
+      </div>
+
+      <div class="cost-presets">
+        <select id="costPresetSelect" aria-label="เลือกรายการต้นทุนที่บันทึกไว้">
+          <option value="">เลือกรายการ</option>
+        </select>
+        
+        
+        <button class="preset-button" id="saveCostPresetButton" type="button">บันทึกชุดนี้</button>
+        <button class="preset-button preset-delete" id="deleteCostPresetButton" type="button" disabled>ลบชุด</button>
+      </div>
+
+      <div class="delete-day-modal" id="saveCostPresetModal" hidden>
+        <section class="delete-day-dialog" role="dialog" aria-modal="true" aria-labelledby="saveCostPresetTitle">
+          <h2 id="saveCostPresetTitle">ตั้งชื่อชุดรายการต้นทุน</h2>
+          <label class="delete-day-field" for="costPresetNameInput">
+            ชื่อชุด
+            <input id="costPresetNameInput" type="text" maxlength="80" autocomplete="off">
+          </label>
+          <div class="delete-day-actions">
+            <button id="cancelSaveCostPreset" type="button">ยกเลิก</button>
+            <button class="confirm-delete-day" id="confirmSaveCostPreset" type="button">บันทึก</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="delete-day-modal" id="pricePadModal" hidden>
+        <section class="delete-day-dialog number-pad-dialog" role="dialog" aria-modal="true" aria-labelledby="pricePadTitle">
+          <h2 id="pricePadTitle">ใส่ตัวเลข</h2>
+          <input id="pricePadDisplay" class="number-pad-display" type="text" inputmode="decimal" aria-label="ตัวเลขที่กรอก">
+          <div class="number-pad-grid" id="pricePadKeys">
+            <button type="button" data-key="1">1</button>
+            <button type="button" data-key="2">2</button>
+            <button type="button" data-key="3">3</button>
+            <button type="button" data-key="4">4</button>
+            <button type="button" data-key="5">5</button>
+            <button type="button" data-key="6">6</button>
+            <button type="button" data-key="7">7</button>
+            <button type="button" data-key="8">8</button>
+            <button type="button" data-key="9">9</button>
+            <button type="button" data-key="clear">ล้าง</button>
+            <button type="button" data-key="0">0</button>
+            <button type="button" data-key=".">.</button>
+            <button type="button" data-key="backspace" aria-label="ลบตัวท้าย">⌫</button>
+          </div>
+          <div class="delete-day-actions number-pad-actions">
+            <button class="number-pad-cancel" id="cancelPricePad" type="button" aria-label="ยกเลิก" title="ยกเลิก">×</button>
+            <button class="number-pad-confirm" id="confirmPricePad" type="button" aria-label="ใช้ค่านี้" title="ใช้ค่านี้">✓</button>
+          </div>
+        </section>
+      </div>
+
+      <div class="total">
+        <span>รวมต้นทุน</span>
+        <strong id="total">0 Z</strong>
+      </div>
+
+      <section class="summary">
+        <div class="summary-fields">
+          <label for="runCount">
+            <span class="summary-field-label">รอบ</span>
+            <input id="runCount" type="number" min="1" value="1">
+          </label>
+
+          <label class="farm-after-label" for="farmAfterOc">
+            <span class="summary-field-label">
+              หลัง OC
+              <button
+                class="bonus-toggle"
+                id="bonusToggle"
+                type="button"
+                aria-pressed="true"
+              >
+                OC 24% · เปิด
+              </button>
+            </span>
+            <input id="farmAfterOc" type="number" inputmode="none" min="0" step="any" value="0">
+          </label>
+
+          <label for="farmAmount">
+            <span class="summary-field-label">ก่อน OC</span>
+            <input
+  id="farmAmount"
+  type="number"
+  inputmode="none" min="0"
+  step="any"
+  value="0"
+>
+          </label>
+        </div>
+
+        <button class="save-button" id="saveButton" type="button">
+          บันทึก
+        </button>
+
+        <div class="result">
+          <div>
+            <span>โบนัส OC 24%</span>
+            <strong id="ocBonus">0 Z</strong>
+          </div>
+
+          <div>
+            <span>ยอดรวมหลังบวก OC</span>
+            <strong id="adjustedAmount">0 Z</strong>
+          </div>
+
+          <div class="net-result">
+            <span id="netLabel">กำไร / ขาดทุน</span>
+            <strong id="netAmount">0 Z</strong>
+          </div>
+          <div class="net-baht-result">
+            <span>&#x0E40;&#x0E23;&#x0E17;&#x0E17;&#x0E35;&#x0E48;&#x0E08;&#x0E30;&#x0E44;&#x0E14;&#x0E49;&#x0E23;&#x0E31;&#x0E1A;</span>
+            <strong id="netBahtAmount">0 &#x0E1A;&#x0E32;&#x0E17;</strong>
+          </div>
+        </div>
+      </section>
+    </section>
+  </main>
+
+  <div class="history-action-popup-overlay" id="historyActionPopup" hidden>
+    <div class="history-action-popup" role="dialog" aria-label="ปุ่มเพิ่มเติม">
+      <button class="preset-button preset-apply" id="historyPopupZButton" type="button" aria-label="Z">Z</button>
+      <button class="preset-button preset-reset" id="historyPopupDollarButton" type="button" aria-label="$">$</button>
+    </div>
+  </div>
+  <script>
+    (async () => {
+      const response = await fetch("/api/me", { credentials: "same-origin" });
+      const { user } = await response.json();
+      if (!user) {
+        window.location.assign("/");
+        return;
+      }
+      if (!user.hasAccess) {
+        window.location.assign("/expired.html");
+        return;
+      }
+      const userName = document.getElementById("currentUserName");
+      userName.textContent = user.name;
+      userName.title = user.email;
+      const usageCountdown = document.getElementById("usageCountdown");
+      if (user.isAdmin || user.isPermanent || user.accessUntil == null) {
+        usageCountdown.textContent = user.isAdmin ? "ไม่จำกัดวัน" : "ถาวร";
+        usageCountdown.title = user.isAdmin
+          ? "บัญชีแอดมินใช้งานได้ไม่จำกัดวัน"
+          : "บัญชีนี้ได้รับวันใช้งานถาวร";
+      } else {
+        const updateUsageCountdown = () => {
+          const remaining = Number(user.accessUntil) - Date.now();
+          if (remaining <= 0) {
+            usageCountdown.textContent = "หมดอายุ";
+            window.location.assign("/expired.html");
+            return;
+          }
+          const totalSeconds = Math.floor(remaining / 1000);
+          const days = Math.floor(totalSeconds / 86400);
+          const hours = Math.floor((totalSeconds % 86400) / 3600);
+          const minutes = Math.floor((totalSeconds % 3600) / 60);
+          const seconds = totalSeconds % 60;
+          const clock = [hours, minutes, seconds].map(value => String(value).padStart(2, "0")).join(":");
+          usageCountdown.textContent = `${days}วัน ${clock}`;
+          usageCountdown.title = `เหลือ ${days} วัน ${hours} ชั่วโมง ${minutes} นาที ${seconds} วินาที`;
+        };
+        updateUsageCountdown();
+        window.setInterval(updateUsageCountdown, 1000);
+      }
+      if (user.isAdmin) document.getElementById("adminLink").hidden = false;
+
+      const browserStorage = window.localStorage;
+      const storagePrefix = `northstar-user-${user.id}:`;
+      const localStorage = {
+        getItem(key) { return browserStorage.getItem(storagePrefix + key); },
+        setItem(key, value) { browserStorage.setItem(storagePrefix + key, String(value)); },
+        removeItem(key) { browserStorage.removeItem(storagePrefix + key); }
+      };
+
+      // Migrate the older shared keys to account 1 only, never to later users.
+      const migrationMarker = "northstar-user-data-migration-v1";
+      const legacyKeys = [
+        "farmCalculatorHistory123Demo",
+        "farmCalculatorDeletedHistoryDays123Demo",
+        "farmCalculatorDailyRates123Demo",
+        "farmCalculatorManualHistoryDollarAdjustments",
+        "farmCalculatorManualHistoryZAdjustments",
+        "farmCalculatorCostPresets",
+        "farmDailySummaryArchive123Demo",
+        "farmDailySummaryArchiveDeleted123Demo",
+        "farmDailySummaryArchiveBackfillV1"
+      ];
+      if (Number(user.id) === 1 && !browserStorage.getItem(migrationMarker)) {
+        for (const key of legacyKeys) {
+          const oldValue = browserStorage.getItem(key);
+          if (oldValue !== null && browserStorage.getItem(storagePrefix + key) === null) {
+            browserStorage.setItem(storagePrefix + key, oldValue);
+          }
+        }
+        browserStorage.setItem(migrationMarker, "done");
+      }
+
+    const historyActionPopup = document.querySelector("#historyActionPopup");
+    let historyAdjustmentOperation = "add";
+    document.querySelector("#resetCostItemsButton").addEventListener("click", () => {
+      historyAdjustmentOperation = "subtract";
+      historyActionPopup.hidden = false;
+    });
+    document.querySelector("#applyCostPresetButton").addEventListener("click", () => {
+      historyAdjustmentOperation = "add";
+      historyActionPopup.hidden = false;
+    });
+    historyActionPopup.addEventListener("click", event => {
+      if (event.target === historyActionPopup) historyActionPopup.hidden = true;
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") historyActionPopup.hidden = true;
+    });
+    const items = document.querySelector("#items");
+    const todayRateInput = document.querySelector("#todayRateInput");
+    const historyZeroValue = document.querySelector("#historyZeroValue");
+    historyZeroValue.addEventListener("click", () => {
+      historyZeroValue.value = "";
+    });
+    const farmAmountInput = document.querySelector("#farmAmount");
+    const farmAfterOcInput = document.querySelector("#farmAfterOc");    const runCountInput = document.querySelector("#runCount");
+
+    [runCountInput, farmAfterOcInput, farmAmountInput].forEach(input => {
+      input.addEventListener("focus", () => {
+        input.select();
+      });
+    });
+
+    const historyKey = "farmCalculatorHistory123Demo";
+    if (localStorage.getItem(historyKey) === null) {
+      localStorage.setItem(historyKey, "[]");
+    }
+    const deletedHistoryDaysKey = "farmCalculatorDeletedHistoryDays123Demo";
+    const dailyRatesKey = "farmCalculatorDailyRates123Demo";
+    const manualHistoryDollarAdjustmentsKey = "farmCalculatorManualHistoryDollarAdjustments";
+    const manualHistoryZAdjustmentsKey = "farmCalculatorManualHistoryZAdjustments";
+    const costPresetsKey = "farmCalculatorCostPresets";
+    const collapsedHistoryDays = new Set();
+    let activeRateDateKey = null;
+    const rateEditModal = document.querySelector("#rateEditModal");
+    document.body.append(rateEditModal);
+    const rateEditDate = document.querySelector("#rateEditDate");
+    const rateEditValue = document.querySelector("#rateEditValue");
+
+    function formatNumber(value) {
+      return Number(value).toLocaleString(undefined, {
+        maximumFractionDigits: 2
+      });
+    }
+
+    function formatDuration(durationMs) {
+      const totalMinutes = Math.floor(Math.max(0, Number(durationMs) || 0) / 60000);
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      return `${hours} \u0e0a\u0e21. ${minutes} \u0e19\u0e32\u0e17\u0e35`;
+    }
+
+        function getElapsedByEntry(entries) {
+      const orderedEntries = entries
+        .filter(entry => !Number.isNaN(new Date(entry.createdAt).getTime()))
+        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt));
+      const elapsedByEntry = new Map();
+
+      orderedEntries.forEach((entry, index) => {
+        const key = String(entry.id || entry.createdAt);
+        const currentTime = new Date(entry.createdAt).getTime();
+        const currentDateKey = localDateKey(new Date(currentTime));
+        const previousEntry = index > 0 ? orderedEntries[index - 1] : null;
+        const previousDateKey = previousEntry
+          ? localDateKey(new Date(previousEntry.createdAt))
+          : null;
+        const previousTime = previousEntry && previousDateKey === currentDateKey
+          ? new Date(previousEntry.createdAt).getTime()
+          : currentTime;
+
+        elapsedByEntry.set(key, Math.max(0, currentTime - previousTime));
+      });
+
+      return elapsedByEntry;
+    }
+
+    function updateHistoryTotalTime(elapsedByEntry, entries) {
+      const todayKey = localDateKey(new Date());
+      const totalMs = entries.reduce((sum, entry) => {
+        const createdAt = new Date(entry.createdAt);
+        if (Number.isNaN(createdAt.getTime()) || localDateKey(createdAt) !== todayKey) return sum;
+        return sum + (elapsedByEntry.get(String(entry.id || entry.createdAt)) || 0);
+      }, 0);
+      document.querySelector("#historyTotalTimeValue").textContent =
+        formatDuration(totalMs);
+    }
+function getHistory() {
+      try {
+        return JSON.parse(localStorage.getItem(historyKey)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function getDailyRates() {
+      try {
+        return JSON.parse(localStorage.getItem(dailyRatesKey)) || {};
+      } catch {
+        return {};
+      }
+    }
+
+    function getManualHistoryZAdjustments() {
+      try {
+        const values = JSON.parse(localStorage.getItem(manualHistoryZAdjustmentsKey));
+        return values && typeof values === "object" && !Array.isArray(values) ? values : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function getManualHistoryDollarAdjustments() {
+      try {
+        const values = JSON.parse(localStorage.getItem(manualHistoryDollarAdjustmentsKey));
+        return values && typeof values === "object" && !Array.isArray(values) ? values : {};
+      } catch {
+        return {};
+      }
+    }
+
+    document.querySelector("#historyPopupDollarButton").addEventListener("click", () => {
+      document.querySelector("#historyActionPopup").hidden = true;
+      const amount = Number(document.querySelector("#historyZeroValue").value);
+      if (!Number.isFinite(amount) || amount === 0) return;
+      const adjustments = getManualHistoryDollarAdjustments();
+      const todayKey = new Date().toLocaleDateString();
+      adjustments[todayKey] = (Number(adjustments[todayKey]) || 0) + (historyAdjustmentOperation === "subtract" ? -amount : amount);
+      localStorage.setItem(manualHistoryDollarAdjustmentsKey, JSON.stringify(adjustments));
+      document.querySelector("#historyZeroValue").value = "0";
+      document.querySelector("#historyActionPopup").hidden = true;
+      renderHistory();
+    });
+    document.querySelector("#historyPopupZButton").addEventListener("click", () => {
+      document.querySelector("#historyActionPopup").hidden = true;
+      const amount = Number(document.querySelector("#historyZeroValue").value);
+      if (!Number.isFinite(amount) || amount === 0) return;
+      const adjustments = getManualHistoryZAdjustments();
+      const todayKey = new Date().toLocaleDateString();
+      adjustments[todayKey] = (Number(adjustments[todayKey]) || 0) + (historyAdjustmentOperation === "subtract" ? -amount : amount);
+      localStorage.setItem(manualHistoryZAdjustmentsKey, JSON.stringify(adjustments));
+      document.querySelector("#historyZeroValue").value = "0";
+      document.querySelector("#historyActionPopup").hidden = true;
+      renderHistory();
+    });
+    document.querySelector("#clearHistoryAdjustmentsButton").addEventListener("click", () => {
+      localStorage.removeItem(manualHistoryZAdjustmentsKey);
+      localStorage.removeItem(manualHistoryDollarAdjustmentsKey);
+      document.querySelector("#historyZeroValue").value = "0";
+      renderHistory();
+    });
+    const summaryArchiveKey = "farmDailySummaryArchive123Demo";
+    const summaryArchiveDeletedKey = "farmDailySummaryArchiveDeleted123Demo";
+    const summaryArchiveBackfillKey = "farmDailySummaryArchiveBackfillV1";
+
+    function getDeletedSummaryArchiveDates() {
+      try {
+        return new Set(JSON.parse(localStorage.getItem(summaryArchiveDeletedKey)) || []);
+      } catch {
+        return new Set();
+      }
+    }
+    function getSummaryArchive() {
+      try {
+        return JSON.parse(localStorage.getItem(summaryArchiveKey)) || [];
+      } catch {
+        return [];
+      }
+    }
+
+    function getDeletedHistoryDays() {
+      try {
+        const value = JSON.parse(localStorage.getItem(deletedHistoryDaysKey));
+        return value && typeof value === "object" && !Array.isArray(value) ? value : {};
+      } catch {
+        return {};
+      }
+    }
+
+    function saveDeletedHistoryDay(dateKey, entries) {
+      if (!entries.length) return;
+      const date = new Date(entries[0].createdAt);
+      const dateIsoKey = localDateKey(date);
+      const rateKey = date.toLocaleDateString();
+      const dailyRates = getDailyRates();
+      const manualZ = getManualHistoryZAdjustments();
+      const manualDollar = getManualHistoryDollarAdjustments();
+      const deletedDays = getDeletedHistoryDays();
+      deletedDays[dateKey] = {
+        dateKey,
+        monthKey: dateIsoKey.slice(0, 7),
+        entries,
+        hasDailyRate: Object.prototype.hasOwnProperty.call(dailyRates, rateKey),
+        dailyRate: dailyRates[rateKey],
+        hasManualZ: Object.prototype.hasOwnProperty.call(manualZ, rateKey),
+        manualZ: manualZ[rateKey],
+        hasManualDollar: Object.prototype.hasOwnProperty.call(manualDollar, rateKey),
+        manualDollar: manualDollar[rateKey],
+        summaryItems: getSummaryArchive().filter(item => item.dateKey === dateIsoKey),
+        summaryWasDeleted: getDeletedSummaryArchiveDates().has(dateIsoKey),
+        deletedAt: new Date().toISOString()
+      };
+      localStorage.setItem(deletedHistoryDaysKey, JSON.stringify(deletedDays));
+    }
+    function localDateKey(date) {
+      return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}`;
+    }
+
+    function archiveCompletedDays() {
+      const history = getHistory();
+      const archive = getSummaryArchive();
+      const archiveByDate = new Map(archive.map(item => [item.dateKey, item]));
+      if (!localStorage.getItem(summaryArchiveBackfillKey)) {
+        localStorage.removeItem(summaryArchiveDeletedKey);
+        localStorage.setItem(summaryArchiveBackfillKey, "true");
+      }
+      const deletedDates = getDeletedSummaryArchiveDates();
+
+      const todayKey = localDateKey(new Date());
+      const dailyRates = getDailyRates();
+      const elapsedByEntry = getElapsedByEntry(history);
+      const days = new Map();
+
+      history.forEach(entry => {
+        const date = new Date(entry.createdAt);
+        if (Number.isNaN(date.getTime())) return;
+        const dateKey = localDateKey(date);
+        if (!days.has(dateKey)) {
+          const rateKey = date.toLocaleDateString();
+          const hasDailyRate = Object.prototype.hasOwnProperty.call(dailyRates, rateKey);
+          days.set(dateKey, {
+            dateKey,
+            date: dateKey,
+            runs: 0,
+            netZ: 0,
+            rate: hasDailyRate ? Number(dailyRates[rateKey]) || 0 : Number(entry.exchangeRate) || 0,
+            elapsedMs: 0
+          });
+        }
+
+        const day = days.get(dateKey);
+        day.runs += Number(entry.runCount) || 1;
+        day.netZ += Number(entry.net) || 0;
+        day.elapsedMs += elapsedByEntry.get(String(entry.id || entry.createdAt)) || 0;
+        const rateKey = date.toLocaleDateString();
+        if (Object.prototype.hasOwnProperty.call(dailyRates, rateKey)) {
+          day.rate = Number(dailyRates[rateKey]) || 0;
+        } else {
+          day.rate = Number(entry.exchangeRate) || 0;
+        }
+      });
+
+      days.forEach(day => {
+        if (day.dateKey >= todayKey || deletedDates.has(day.dateKey)) return;
+        const totalMinutes = Math.floor(day.elapsedMs / 60000);
+        archiveByDate.set(day.dateKey, {
+          ...day,
+          baht: day.netZ / 1000000 * day.rate,
+          hours: Math.floor(totalMinutes / 60),
+          minutes: totalMinutes % 60
+        });
+      });
+
+      const updatedArchive = [...archiveByDate.values()]
+        .sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+      if (JSON.stringify(updatedArchive) !== JSON.stringify(archive)) {
+        localStorage.setItem(summaryArchiveKey, JSON.stringify(updatedArchive));
+      }
+    }
+let summaryArchivePage = 1;
+
+    const summaryArchivePageElement = document.querySelector(".summary-archive-page");
+    let summaryArchiveWheelLocked = false;
+    summaryArchivePageElement.addEventListener("wheel", event => {
+      if (Math.abs(event.deltaY) < 10 || summaryArchiveWheelLocked) return;
+      const archive = getSummaryArchive();
+      const pageCount = Math.ceil(archive.length / 7);
+      if (pageCount < 2) return;
+      event.preventDefault();
+      summaryArchivePage = Math.max(1, Math.min(pageCount, summaryArchivePage + (event.deltaY > 0 ? 1 : -1)));
+      renderSummaryArchive();
+      summaryArchiveWheelLocked = true;
+      setTimeout(() => { summaryArchiveWheelLocked = false; }, 250);
+    }, { passive: false });
+    function renderSummaryArchive() {
+      const list = document.querySelector("#summaryArchiveList");
+      const pagination = document.querySelector("#summaryArchivePagination");
+      const archive = getSummaryArchive().sort((a, b) => b.dateKey.localeCompare(a.dateKey));
+      list.replaceChildren();
+      pagination.replaceChildren();
+      pagination.hidden = true;
+
+      if (archive.length === 0) {
+        const empty = document.createElement("div");
+        empty.textContent = "\u0e22\u0e31\u0e07\u0e44\u0e21\u0e48\u0e21\u0e35\u0e2a\u0e23\u0e38\u0e1b\u0e27\u0e31\u0e19\u0e17\u0e35\u0e48\u0e1c\u0e48\u0e32\u0e19\u0e21\u0e32";
+        list.append(empty);
+        return;
+      }
+
+      const pageSize = 7;
+      const pageCount = Math.ceil(archive.length / pageSize);
+      summaryArchivePage = Math.min(summaryArchivePage, pageCount);
+      const pageDays = archive.slice((summaryArchivePage - 1) * pageSize, summaryArchivePage * pageSize);
+      pageDays.forEach(day => {
+        const row = document.createElement("div");
+        row.className = "summary-archive-row";
+        const date = new Date(`${day.dateKey}T00:00:00`);
+        const dateLabel = document.createElement("span");
+        dateLabel.className = "summary-archive-date";
+        dateLabel.textContent = date.toLocaleDateString("th-TH", {
+          weekday: "long", day: "numeric", month: "short", year: "2-digit"
+        });
+        const details = document.createElement("span");
+        details.className = "summary-archive-details";
+        const zTotal = document.createElement("span");
+        zTotal.className = "summary-archive-z";
+        zTotal.textContent = `${formatNumber(day.netZ)} Z`;
+        const separator = document.createElement("span");
+        separator.textContent = "|";
+        const bahtTotal = document.createElement("span");
+        bahtTotal.className = "summary-archive-baht";
+        bahtTotal.textContent = `${formatNumber(day.baht)} \u0e3f`;
+        details.append(zTotal, separator, bahtTotal);
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "summary-archive-delete";
+        deleteButton.type = "button";
+        deleteButton.textContent = "×";
+        deleteButton.setAttribute("aria-label", `ลบรายการสรุปวันที่ ${dateLabel.textContent}`);
+        deleteButton.title = `ลบรายการสรุปวันที่ ${dateLabel.textContent}`;
+        deleteButton.addEventListener("click", () => {
+          const deletedDates = getDeletedSummaryArchiveDates();
+          deletedDates.add(day.dateKey);
+          localStorage.setItem(summaryArchiveDeletedKey, JSON.stringify([...deletedDates]));
+          localStorage.setItem(summaryArchiveKey, JSON.stringify(
+            getSummaryArchive().filter(item => item.dateKey !== day.dateKey)
+          ));
+          renderSummaryArchive();
+        });
+        row.append(dateLabel, details, deleteButton);
+        list.append(row);
+      });
+
+      if (pageCount <= 1) return;
+      pagination.hidden = false;
+      const addButton = (label, page, className = "") => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        if (className) button.className = className;
+        button.disabled = page < 1 || page > pageCount;
+        button.addEventListener("click", () => {
+          summaryArchivePage = page;
+          renderSummaryArchive();
+        });
+        pagination.append(button);
+      };
+      addButton("‹", summaryArchivePage - 1, "history-page-arrow");
+      let pages;
+      if (pageCount <= 6) {
+        pages = Array.from({ length: pageCount }, (_, index) => index + 1);
+      } else if (summaryArchivePage <= 3) {
+        pages = [1, 2, 3, 4, "…", pageCount];
+      } else if (summaryArchivePage >= pageCount - 2) {
+        pages = [1, "…", pageCount - 3, pageCount - 2, pageCount - 1, pageCount];
+      } else {
+        pages = [1, "…", summaryArchivePage - 1, summaryArchivePage, summaryArchivePage + 1, "…", pageCount];
+      }
+      pages.forEach(page => {
+        if (page === "…") {
+          const dots = document.createElement("span");
+          dots.className = "history-page-dots";
+          dots.textContent = "…";
+          pagination.append(dots);
+          return;
+        }
+        addButton(String(page), page);
+        const button = pagination.lastElementChild;
+        if (page === summaryArchivePage) {
+          button.classList.add("active");
+          button.setAttribute("aria-current", "page");
+        }
+      });
+      addButton("›", summaryArchivePage + 1, "history-page-arrow");
+    }
+    function isBonusOn() {
+      return document.querySelector("#bonusToggle")
+        .getAttribute("aria-pressed") === "true";
+    }
+
+    function syncFarmFields(source) {
+      const multiplier = isBonusOn() ? 1.24 : 1;
+
+      if (source === "after") {
+        const afterValue = Number(farmAfterOcInput.value) || 0;
+        farmAmountInput.value = String(afterValue / multiplier);
+      } else {
+        const beforeValue = Number(farmAmountInput.value) || 0;
+        farmAfterOcInput.value = String(beforeValue * multiplier);
+      }
+
+      update();
+    }
+
+    function addRow(values = {}) {
+      const row = document.createElement("div");
+      row.className = "cost-row";
+
+      row.innerHTML = `
+        <span class="number"></span>
+        <input class="name" type="text" placeholder="-" list="itemNameOptions" aria-label="ชื่อรายการ">
+        <input class="quantity" type="number" inputmode="none" min="0" step="any" value="1" aria-label="จำนวน">
+        <input class="price" type="number" inputmode="none" min="0" step="any" value="0" aria-label="ราคา">
+        <select class="currency" aria-label="สกุลเงิน">
+          <option value="Z">Zeny</option>
+          <option value="M">M</option>
+        </select>
+        <button class="remove" type="button" aria-label="ลบรายการ">×</button>
+      `;
+
+      const nameInput = row.querySelector(".name");
+      nameInput.value = values.name || "";
+      nameInput.addEventListener("click", () => {
+        nameInput.value = "";
+        update();
+      });
+      const quantityInput = row.querySelector(".quantity");
+      quantityInput.value = values.quantity ?? 1;
+
+      const priceInput = row.querySelector(".price");
+      priceInput.value = values.price ?? 0;
+
+
+      row.querySelector(".currency").value = values.currency === "M" ? "M" : "Z";
+      items.append(row);
+      update();
+      return row;
+    }
+
+    const pricePadModal = document.querySelector("#pricePadModal");
+    const pricePadDisplay = document.querySelector("#pricePadDisplay");
+    let activePricePadInput = null;
+    let pricePadValue = "";
+
+    function openPricePad(input, clearValue = false) {
+      activePricePadInput = input;
+      pricePadValue = clearValue ? "" : input.value;
+      pricePadDisplay.value = pricePadValue;
+      pricePadModal.hidden = false;
+      pricePadDisplay.focus();
+      pricePadDisplay.setSelectionRange(pricePadDisplay.value.length, pricePadDisplay.value.length);
+    }
+
+    document.addEventListener("click", event => {
+      const input = event.target.closest('input[type="number"]');
+      if (!input || (input.readOnly && !input.matches(".history-day-rate-input"))) return;
+      if (!input.matches(".quantity, .price, #farmAfterOc, #farmAmount, #todayRateInput, #historyZeroValue, .history-day-rate-input")) return;
+      if (input.matches("#historyZeroValue")) {
+        input.value = "";
+      } else if (input.matches(".quantity, .price")) {
+        input.value = "";
+        update();
+      } else if (input.matches("#farmAfterOc, #farmAmount, #todayRateInput")) {
+        input.value = "";
+        input.dispatchEvent(new Event("input", { bubbles: true }));
+        update();
+      }
+      openPricePad(input, input.matches(".history-day-rate-input"));
+    });
+
+    function closePricePad() {
+      pricePadModal.hidden = true;
+      activePricePadInput = null;
+    }
+
+    function enterPricePadKey(key) {
+      if (key === "clear") {
+        pricePadValue = "";
+      } else if (key === "backspace") {
+        pricePadValue = pricePadValue.slice(0, -1);
+      } else if (key === ".") {
+        if (!pricePadValue.includes(".")) pricePadValue += pricePadValue ? "." : "0.";
+      } else {
+        pricePadValue += key;
+      }
+      pricePadDisplay.value = pricePadValue;
+    }
+
+    pricePadDisplay.addEventListener("click", () => {
+      const end = pricePadDisplay.value.length;
+      pricePadDisplay.setSelectionRange(end, end);
+    });
+    pricePadDisplay.addEventListener("input", () => {
+      let value = pricePadDisplay.value.replace(/[^\d.]/g, "");
+      const firstDot = value.indexOf(".");
+      if (firstDot >= 0) {
+        value = value.slice(0, firstDot + 1) + value.slice(firstDot + 1).replace(/\./g, "");
+      }
+      pricePadValue = value;
+      if (pricePadDisplay.value !== value) pricePadDisplay.value = value;
+    });
+    document.querySelector("#pricePadKeys").addEventListener("click", event => {
+      const button = event.target.closest("[data-key]");
+      if (button) {
+        enterPricePadKey(button.dataset.key);
+        pricePadDisplay.focus();
+        const end = pricePadDisplay.value.length;
+        pricePadDisplay.setSelectionRange(end, end);
+      }
+    });
+    document.querySelector("#cancelPricePad").addEventListener("click", closePricePad);
+    document.querySelector("#confirmPricePad").addEventListener("click", () => {
+      if (activePricePadInput) {
+        if (activePricePadInput.matches(".history-day-rate-input")) {
+          const dailyRates = getDailyRates();
+          dailyRates[activePricePadInput.dataset.dateKey] = Number(pricePadValue) || 0;
+          localStorage.setItem(dailyRatesKey, JSON.stringify(dailyRates));
+          closePricePad();
+          renderHistory();
+          return;
+        }
+        activePricePadInput.value = pricePadValue;
+        activePricePadInput.dispatchEvent(new Event("input", { bubbles: true }));
+        update();
+      }
+      closePricePad();
+    });
+    pricePadModal.addEventListener("click", event => {
+      if (event.target === pricePadModal) closePricePad();
+    });
+    pricePadModal.addEventListener("keydown", event => {
+      if (event.key === "Escape") {
+        event.preventDefault();
+        closePricePad();
+      } else if (event.key === "Enter") {
+        event.preventDefault();
+        document.querySelector("#confirmPricePad").click();
+      }
+    });
+
+    function getCostPresets() {
+      try {
+        const presets = JSON.parse(localStorage.getItem(costPresetsKey));
+        return Array.isArray(presets) ? presets : [];
+      } catch {
+        return [];
+      }
+    }
+
+    function renderCostPresets() {
+      const select = document.querySelector("#costPresetSelect");
+      const selectedId = select.value;
+      const presets = getCostPresets();
+      select.innerHTML = '<option value="">เลือกรายการ</option>';
+      presets.forEach(preset => {
+        const option = document.createElement("option");
+        option.value = preset.id;
+        option.textContent = preset.name;
+        select.append(option);
+      });
+      select.value = presets.some(preset => preset.id === selectedId) ? selectedId : "";
+      document.querySelector("#deleteCostPresetButton").disabled = !select.value;
+      document.querySelector("#applyCostPresetButton").disabled = false;
+    }
+
+    function loadCostPreset(presetId) {
+      const preset = getCostPresets().find(item => item.id === presetId);
+      if (!preset) return;
+      items.innerHTML = "";
+      preset.items.forEach(item => addRow(item));
+      if (preset.items.length === 0) addRow();
+      update();
+    }
+
+    function calculate() {
+      let costPerRound = 0;
+
+      [...items.querySelectorAll(".cost-row")].forEach((row, index) => {
+        row.querySelector(".number").textContent = `${index + 1}.`;
+
+        const quantity =
+          Number(row.querySelector(".quantity").value) || 0;
+        const price =
+          Number(row.querySelector(".price").value) || 0;
+        const currency = row.querySelector(".currency").value;
+
+        const exchangeRate = currency === "M"
+          ? (Number(todayRateInput.value) || 0)
+          : 1;
+
+        costPerRound += quantity * price * exchangeRate;
+      });
+
+      const runCount =
+        Number(document.querySelector("#runCount").value) || 0;
+      const bonusEnabled = isBonusOn();
+
+      const totalCost = costPerRound * runCount;
+      const adjustedAmount =
+        Number(farmAfterOcInput.value) || 0;
+      const totalFarm = bonusEnabled
+        ? adjustedAmount / 1.24
+        : adjustedAmount;
+      const bonus = adjustedAmount - totalFarm;
+      const net = adjustedAmount - totalCost;
+
+      return {
+        runCount,
+        totalFarm,
+        totalCost,
+        bonus,
+        adjustedAmount,
+        net,
+        bonusEnabled
+      };
+    }
+
+    function update() {
+      const result = calculate();
+
+      document.querySelector("#total").textContent =
+        `${formatNumber(result.totalCost)} Z`;
+
+      document.querySelector("#ocBonus").textContent =
+        `${formatNumber(result.bonus)} Z`;
+
+      document.querySelector("#adjustedAmount").textContent =
+        `${formatNumber(result.adjustedAmount)} Z`;
+
+      document.querySelector("#netLabel").textContent =
+        result.net >= 0
+          ? "กำไรหลังหักต้นทุน"
+          : "ขาดทุนหลังหักต้นทุน";
+
+      document.querySelector("#netAmount").textContent =
+        `${formatNumber(Math.abs(result.net))} Z`;
+
+      document.querySelector("#netAmount").style.color =
+        result.net >= 0 ? "#4ade80" : "#ff8c9a";
+      const netBaht = Math.abs(result.net) / 1000000 * (Number(todayRateInput.value) || 0);
+      document.querySelector("#netBahtAmount").style.color = result.net < 0 ? "#ff6573" : "#facc15";
+      document.querySelector("#netBahtAmount").textContent =
+        `${result.net < 0 ? "-" : ""}${formatNumber(netBaht)} \u0e1a\u0e32\u0e17`;
+    }
+
+    function setHistoryTotalBaht(value) {
+      const element = document.querySelector("#historyTotalBaht");
+      const currentText = element.textContent.trim();
+      const match = currentText.match(/^(.*?)([\d,.-]+)(\s*\$)$/);
+      const label = match ? match[1] : "";
+      const suffix = match ? match[3] : "";
+
+      element.textContent = "";
+      element.append(label);
+
+      const amount = document.createElement("span");
+      amount.className = value < 0 ? "history-total-value negative" : "history-total-value";
+      amount.textContent = formatNumber(value);
+      const currency = document.createElement("span");
+      currency.className = "history-currency";
+      currency.textContent = "$";
+      const amountBox = document.createElement("span");
+      amountBox.className = "history-total-amount-box";
+      amountBox.append(amount, " ", currency);
+      element.append(amountBox);
+    }
+    function updateHistoryTotalBaht() {
+      const amounts = [
+        ...document.querySelectorAll(".history-baht")
+      ].map(element => Number(element.dataset.bahtValue) || 0);
+
+      const total = amounts.reduce((sum, amount) => sum + amount, 0);
+
+      setHistoryTotalBaht(total);
+    }
+
+    let historyPage = 1;
+    let focusedHistoryDateKey = null;
+    let focusedHistoryPage = 1;
+    let pendingHistoryDeleteDateKey = null;
+
+  
+    function renderHistoryPagination(container, pageCount, hideForCollapsed = false) {
+      container.replaceChildren();
+      container.hidden = pageCount <= 1 || hideForCollapsed;
+      if (pageCount <= 1) return;
+
+      const activePage = focusedHistoryDateKey ? focusedHistoryPage : historyPage;
+      const addButton = (label, ariaLabel, page, className = "") => {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.textContent = label;
+        button.setAttribute("aria-label", ariaLabel);
+        if (className) button.className = className;
+        button.disabled = page < 1 || page > pageCount;
+        button.addEventListener("click", () => {
+          if (focusedHistoryDateKey) focusedHistoryPage = page;
+          else historyPage = page;
+          renderHistory();
+        });
+        container.append(button);
+      };
+
+      addButton("‹", "หน้าก่อนหน้า", activePage - 1, "history-page-arrow");
+      let pages;
+      if (pageCount <= 6) {
+        pages = Array.from({ length: pageCount }, (_, index) => index + 1);
+      } else if (activePage <= 3) {
+        pages = [1, 2, 3, 4, "…", pageCount];
+      } else if (activePage >= pageCount - 2) {
+        pages = [1, "…", pageCount - 3, pageCount - 2, pageCount - 1, pageCount];
+      } else {
+        pages = [1, "…", activePage - 1, activePage, activePage + 1, "…", pageCount];
+      }
+
+      pages.forEach(page => {
+        if (page === "…") {
+          const dots = document.createElement("span");
+          dots.className = "history-page-dots";
+          dots.textContent = "…";
+          container.append(dots);
+          return;
+        }
+        addButton(String(page), `หน้าที่ ${page}`, page);
+        const button = container.lastElementChild;
+        if (page === activePage) {
+          button.classList.add("active");
+          button.setAttribute("aria-current", "page");
+        }
+      });
+      addButton("›", "หน้าถัดไป", activePage + 1, "history-page-arrow");
+    }
+
+    function calculateHistoryTotalBaht(entries, dailyRates) {
+      const groups = new Map();
+      const todayKey = new Date().toLocaleDateString();
+      entries.forEach(entry => {
+        const date = new Date(entry.createdAt);
+        const dateKey = date.toLocaleDateString();
+        const hasDailyRate = Object.prototype.hasOwnProperty.call(dailyRates, dateKey);
+        if (!groups.has(dateKey)) {
+          groups.set(dateKey, {
+            profitZ: 0,
+            rate: dateKey === todayKey
+              ? (Number(todayRateInput.value) || 0)
+              : (hasDailyRate
+                ? Number(dailyRates[dateKey]) || 0
+                : Number(entry.exchangeRate) || 0)
+          });
+        }
+        const group = groups.get(dateKey);
+        group.profitZ += Number(entry.net) || 0;
+        if (!hasDailyRate && dateKey !== todayKey) {
+          group.rate = Number(entry.exchangeRate) || 0;
+        }
+      });
+
+      const manualAdjustments = getManualHistoryZAdjustments();
+      const manualDollarAdjustments = getManualHistoryDollarAdjustments();
+      return [...groups.entries()].reduce((sum, [dateKey, group]) => {
+        const adjustedZ = group.profitZ + (Number(manualAdjustments[dateKey]) || 0);
+        return sum + adjustedZ / 1000000 * group.rate
+          + (Number(manualDollarAdjustments[dateKey]) || 0);
+      }, 0);
+    }
+    function renderHistory() {
+      const historyList = document.querySelector("#historyList");
+      const historyEmpty = document.querySelector("#historyEmpty");
+      const historyPagination = document.querySelector("#historyPagination");
+      const filter = document.querySelector("#historyFilter").value;
+      const dailyRates = getDailyRates();
+      archiveCompletedDays();
+      renderSummaryArchive();
+
+      const allEntries = getHistory();
+      const elapsedByEntry = getElapsedByEntry(allEntries);
+      updateHistoryTotalTime(elapsedByEntry, allEntries);
+      let entries = allEntries;
+
+      const rangeDays = filter === "today" ? 1 : Number(filter);
+      if (rangeDays > 0) {
+        const today = new Date();
+        const startDate = new Date(
+          today.getFullYear(), today.getMonth(), today.getDate() - rangeDays + 1
+        );
+        const endDate = new Date(
+          today.getFullYear(), today.getMonth(), today.getDate() + 1
+        );
+        entries = entries.filter(entry => {
+          const createdAt = new Date(entry.createdAt);
+          return createdAt >= startDate && createdAt < endDate;
+        });
+      }
+      setHistoryTotalBaht(calculateHistoryTotalBaht(entries, dailyRates));
+
+      historyList.replaceChildren();
+      historyPagination.replaceChildren();
+      historyPagination.hidden = true;
+     if (entries.length === 0) {
+        historyEmpty.hidden = false;
+        historyEmpty.textContent = filter === "today"
+          ? "ไม่มีประวัติการฟาร์มในวันนี้"
+          : "ยังไม่มีประวัติการฟาร์ม";
+        return;
+      }
+      historyEmpty.hidden = true;
+
+      const groups = new Map();
+      entries.forEach(entry => {
+        const date = new Date(entry.createdAt);
+        const dateKey = date.toLocaleDateString();
+        const hasDailyRate = Object.prototype.hasOwnProperty.call(dailyRates, dateKey);
+        if (!groups.has(dateKey)) {
+          groups.set(dateKey, {
+            date,
+            entries: [],
+            profitZ: 0,
+            profitBaht: 0,
+            rate: dateKey === new Date().toLocaleDateString()
+              ? (Number(todayRateInput.value) || 0)
+              : (hasDailyRate
+                ? Number(dailyRates[dateKey]) || 0
+                : Number(entry.exchangeRate) || 0)
+          });
+        }
+        const group = groups.get(dateKey);
+        group.entries.push(entry);
+        group.profitZ += Number(entry.net) || 0;
+        if (!hasDailyRate && dateKey !== new Date().toLocaleDateString()) {
+          group.rate = Number(entry.exchangeRate) || 0;
+        }
+      });
+
+      const manualAdjustments = getManualHistoryZAdjustments();
+      const manualDollarAdjustments = getManualHistoryDollarAdjustments();
+      groups.forEach((group, dateKey) => {
+        group.profitZ += Number(manualAdjustments[dateKey]) || 0;
+        group.manualDollarAdjustment = Number(manualDollarAdjustments[dateKey]) || 0;
+      });
+
+
+
+      const pageSize = 5;
+      const sortedGroups = [...groups.entries()].sort(
+        (a, b) => b[1].date - a[1].date
+      );
+      const pageCount = Math.ceil(sortedGroups.length / pageSize);
+      historyPage = Math.min(historyPage, Math.max(1, pageCount));
+      const startGroupIndex = (historyPage - 1) * pageSize;
+      let pageGroups = sortedGroups
+        .slice(startGroupIndex, startGroupIndex + pageSize)
+        .map(([dateKey, group]) => [dateKey, {
+          ...group,
+          pageEntries: [...group.entries].sort(
+            (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+          )
+        }]);
+
+      let activePaginationPageCount = pageCount;
+      if (focusedHistoryDateKey) {
+        const focusedGroup = groups.get(focusedHistoryDateKey);
+        if (focusedGroup) {
+          const focusedEntries = [...focusedGroup.entries].sort(
+            (a, b) => new Date(b.createdAt) - new Date(a.createdAt)
+          );
+          activePaginationPageCount = Math.ceil(focusedEntries.length / pageSize);
+          focusedHistoryPage = Math.min(focusedHistoryPage, Math.max(1, activePaginationPageCount));
+          const startIndex = (focusedHistoryPage - 1) * pageSize;
+          pageGroups = [[focusedHistoryDateKey, {
+            ...focusedGroup,
+            pageEntries: focusedEntries.slice(startIndex, startIndex + pageSize)
+          }]];
+        } else {
+          focusedHistoryDateKey = null;
+          focusedHistoryPage = 1;
+        }
+      }
+      renderHistoryPagination(historyPagination, activePaginationPageCount);
+      pageGroups.forEach(([dateKey, group]) => {
+        group.profitBaht = group.profitZ / 1000000 * group.rate + (Number(group.manualDollarAdjustment) || 0);
+        const isCollapsed = collapsedHistoryDays.has(dateKey);
+        const dayCard = document.createElement("section");
+        dayCard.className = `history-day${isCollapsed ? " collapsed" : ""}`;
+
+        const summary = document.createElement("div");
+        summary.className = "history-summary";
+        const date = document.createElement("span");
+        date.className = "history-date";
+        date.textContent = group.date.toLocaleDateString("th-TH", {
+          day: "numeric", month: "short", year: "2-digit"
+        });
+
+        const count = document.createElement("span");
+        count.className = "history-count";
+        const countNumber = document.createElement("span");
+        const totalRuns = group.entries.reduce((sum, entry) => sum + (Number(entry.runCount) || 1), 0);
+        countNumber.className = "history-gum-total";
+        countNumber.textContent = totalRuns;
+        const gumIcon = document.createElement("img");
+        gumIcon.className = "history-gum-icon";
+        gumIcon.src = "รูป/bubble-gum.png";
+        gumIcon.alt = "กั้ม";
+        count.append(countNumber, gumIcon);
+
+        const dayRate = document.createElement("label");
+        dayRate.className = "history-day-rate";
+        dayRate.append("1 M = ");
+        const dayRateInput = document.createElement("input");
+        dayRateInput.className = "history-day-rate-input";
+        dayRateInput.type = "number";
+        dayRateInput.readOnly = true;
+        dayRateInput.setAttribute("aria-haspopup", "dialog");
+        dayRateInput.min = "0";
+        dayRateInput.step = "any";
+        dayRateInput.value = group.rate;
+        dayRateInput.dataset.dateKey = dateKey;
+        dayRateInput.dataset.profitZ = group.profitZ;
+        dayRateInput.setAttribute("aria-label", `อัตราแลกเปลี่ยนวันที่ ${dateKey}`);
+        dayRate.append(dayRateInput, " บาท");
+
+        const profit = document.createElement("strong");
+        profit.className = "history-profit";
+        const zAmount = document.createElement("span");
+        zAmount.className = group.profitZ < 0 ? "history-z negative" : "history-z";
+        zAmount.textContent = `${group.profitZ >= 0 ? "+" : "-"}${formatNumber(Math.abs(group.profitZ))} Z`;
+        const bahtAmount = document.createElement("span");
+        bahtAmount.className = "history-baht";
+        bahtAmount.dataset.bahtValue = group.profitBaht;
+        bahtAmount.textContent = " = ";
+        const bahtValue = document.createElement("span");
+        bahtValue.className = group.profitBaht < 0 ? "history-baht-value negative" : "history-baht-value";
+        bahtValue.textContent = formatNumber(Math.abs(group.profitBaht));
+        const bahtCurrency = document.createElement("span");
+        bahtCurrency.className = "history-currency";
+        bahtCurrency.textContent = "$";
+        bahtAmount.append(bahtValue, " ", bahtCurrency);
+        profit.append(zAmount, bahtAmount);
+
+        const deleteDayButton = document.createElement("button");
+        deleteDayButton.className = "history-delete-day";
+        deleteDayButton.type = "button";
+        deleteDayButton.textContent = "×";
+        deleteDayButton.setAttribute("aria-label", `ลบประวัติวันที่ ${dateKey}`);
+        deleteDayButton.title = `ลบประวัติวันที่ ${dateKey}`;
+                deleteDayButton.addEventListener("click", event => {
+          event.stopPropagation();
+          pendingHistoryDeleteDateKey = dateKey;
+          const dayLabel = group.date.toLocaleDateString("th-TH", {
+            day: "numeric", month: "short", year: "2-digit"
+          });
+          deleteHistoryDayConfirmText.textContent = `ต้องการลบประวัติวันที่ ${dayLabel} หรือไม่`;
+          deleteHistoryDayConfirmModal.hidden = false;
+        });const toggleButton = document.createElement("button");
+        toggleButton.className = "toggle-history";
+        toggleButton.type = "button";
+        toggleButton.dataset.dateKey = dateKey;
+        toggleButton.setAttribute("aria-expanded", String(!isCollapsed));
+        toggleButton.textContent = isCollapsed ? "แสดง" : "ซ่อน";
+        summary.append(date, count, dayRate, profit, toggleButton, deleteDayButton);
+        dayCard.append(summary);
+
+        const records = document.createElement("div");
+        records.className = "history-records";
+        group.pageEntries.forEach(entry => {
+          const record = document.createElement("div");
+          record.className = "history-record";
+          const info = document.createElement("span");
+          info.className = "history-record-info";
+          const timeText = new Date(entry.createdAt).toLocaleTimeString(
+            "th-TH", { hour: "2-digit", minute: "2-digit" }
+          );
+          const runCount = Number(entry.runCount) || 1;
+          const elapsedMs = elapsedByEntry.get(String(entry.id || entry.createdAt)) || 0;
+          info.textContent = timeText;
+          const duration = document.createElement("span");
+          duration.className = "history-record-duration";
+          duration.textContent = ` | ${formatDuration(elapsedMs)}`;
+          info.append(duration);
+
+          const gumCount = document.createElement("span");
+          gumCount.className = "history-gum-count";
+          const runCountNumber = document.createElement("span");
+          runCountNumber.className = "history-gum-total";
+          runCountNumber.textContent = runCount;
+          const runGumIcon = document.createElement("img");
+          runGumIcon.className = "history-gum-icon";
+          runGumIcon.src = "รูป/bubble-gum.png";
+          runGumIcon.alt = "กั้ม";
+          gumCount.append(runCountNumber, runGumIcon);
+
+          const recordProfit = document.createElement("span");
+          recordProfit.className = Number(entry.net) < 0 ? "history-record-profit negative" : "history-record-profit";
+          recordProfit.textContent = `${Number(entry.net) >= 0 ? "+" : "-"}${formatNumber(Math.abs(Number(entry.net) || 0))} Z`;
+          const recordBaht = document.createElement("span");
+          recordBaht.className = "history-record-baht";
+          const recordBahtValue = (Number(entry.net) || 0) / 1000000 * group.rate;
+          recordBaht.dataset.bahtValue = recordBahtValue;
+          if (recordBahtValue < 0) recordBaht.classList.add("negative");
+          recordBaht.textContent = `= ${recordBahtValue < 0 ? "-" : ""}${formatNumber(Math.abs(recordBahtValue))} $`;
+          const deleteButton = document.createElement("button");
+          deleteButton.className = "delete-history";
+          deleteButton.type = "button";
+          deleteButton.textContent = "ลบ";
+          deleteButton.dataset.id = String(entry.id || entry.createdAt);
+          record.append(info, gumCount, recordProfit, recordBaht, deleteButton);
+          records.append(record);
+        });
+        dayCard.append(records);
+        historyList.append(dayCard);
+      });
+
+
+    }
+    let historyWheelCooldownUntil = 0;
+    document.querySelector(".history-panel").addEventListener("wheel", event => {
+      const pagination = document.querySelector("#historyPagination");
+      if (pagination.hidden || Math.abs(event.deltaY) < 20) return;
+
+      const direction = event.deltaY > 0 ? "หน้าถัดไป" : "หน้าก่อนหน้า";
+      const pageButton = pagination.querySelector(`[aria-label="${direction}"]`);
+      if (!pageButton || pageButton.disabled) return;
+
+      event.preventDefault();
+      const now = performance.now();
+      if (now < historyWheelCooldownUntil) return;
+      historyWheelCooldownUntil = now + 450;
+      pageButton.click();
+    }, { passive: false });
+    document.querySelector("#addButton")
+      .addEventListener("click", addRow);
+
+    document.querySelector("#clearAllCostItemsButton").addEventListener("click", () => {
+      activeCostPresetId = null;
+      document.querySelector("#costPresetSelect").value = "";
+      document.querySelector("#deleteCostPresetButton").disabled = true;
+      items.replaceChildren();
+      addRow();
+      update();
+    });
+    const saveCostPresetModal = document.querySelector("#saveCostPresetModal");
+    const costPresetNameInput = document.querySelector("#costPresetNameInput");
+    let pendingCostPresetItems = [];
+    let activeCostPresetId = null;
+
+    document.querySelector("#saveCostPresetButton")
+      .addEventListener("click", () => {
+        pendingCostPresetItems = [...items.querySelectorAll(".cost-row")].map(row => ({
+          name: row.querySelector(".name").value.trim(),
+          quantity: row.querySelector(".quantity").value,
+          price: row.querySelector(".price").value,
+          currency: row.querySelector(".currency").value
+        }));
+        const activePreset = getCostPresets().find(item => item.id === activeCostPresetId);
+        costPresetNameInput.value = activePreset ? activePreset.name : "";
+        document.querySelector("#saveCostPresetTitle").textContent = activePreset
+          ? "แก้ไขชุดรายการต้นทุน"
+          : "ตั้งชื่อชุดรายการต้นทุน";
+        document.querySelector("#confirmSaveCostPreset").textContent = activePreset
+          ? "บันทึกการแก้ไข"
+          : "บันทึกชุดใหม่";
+        saveCostPresetModal.hidden = false;
+        costPresetNameInput.focus();
+      });
+
+    function closeSaveCostPresetModal() {
+      saveCostPresetModal.hidden = true;
+    }
+
+    function confirmSaveCostPreset() {
+      const name = costPresetNameInput.value.trim();
+      if (!name) {
+        costPresetNameInput.focus();
+        return;
+      }
+
+      try {
+        const presets = getCostPresets();
+        const existingIndex = presets.findIndex(item => item.id === activeCostPresetId);
+        const existingPreset = existingIndex >= 0 ? presets[existingIndex] : null;
+        let preset;
+        if (existingPreset && existingPreset.name === name) {
+          preset = { ...existingPreset, items: pendingCostPresetItems };
+          presets[existingIndex] = preset;
+        } else {
+          preset = {
+            id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+            name,
+            items: pendingCostPresetItems
+          };
+          presets.push(preset);
+        }
+        localStorage.setItem(costPresetsKey, JSON.stringify(presets));
+        activeCostPresetId = preset.id;
+        renderCostPresets();
+        document.querySelector("#costPresetSelect").value = preset.id;
+        document.querySelector("#deleteCostPresetButton").disabled = false;
+        document.querySelector("#applyCostPresetButton").disabled = false;
+        closeSaveCostPresetModal();
+      } catch {
+        costPresetNameInput.setCustomValidity("บันทึกไม่ได้ กรุณาตรวจสอบการตั้งค่าพื้นที่จัดเก็บของเบราว์เซอร์");
+        costPresetNameInput.reportValidity();
+        costPresetNameInput.setCustomValidity("");
+      }
+    }
+
+    document.querySelector("#confirmSaveCostPreset")
+      .addEventListener("click", confirmSaveCostPreset);
+    document.querySelector("#cancelSaveCostPreset")
+      .addEventListener("click", closeSaveCostPresetModal);
+    saveCostPresetModal.addEventListener("click", event => {
+      if (event.target === saveCostPresetModal) closeSaveCostPresetModal();
+    });
+    costPresetNameInput.addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      confirmSaveCostPreset();
+    });
+
+    document.querySelector("#costPresetSelect")
+      .addEventListener("change", event => {
+        const presetId = event.currentTarget.value;
+        activeCostPresetId = presetId || null;
+        document.querySelector("#deleteCostPresetButton").disabled = !presetId;
+        if (presetId) {
+          loadCostPreset(presetId);
+        } else {
+          document.querySelector("#clearAllCostItemsButton").click();
+        }
+      });
+    document.querySelector("#costPresetSelect").addEventListener("wheel", event => {
+      const select = event.currentTarget;
+      if (select.options.length < 2 || event.deltaY === 0) return;
+      event.preventDefault();
+      const direction = event.deltaY > 0 ? 1 : -1;
+      select.selectedIndex = Math.max(0, Math.min(select.options.length - 1, select.selectedIndex + direction));
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    }, { passive: false });
+
+    document.querySelector("#deleteCostPresetButton")
+      .addEventListener("click", () => {
+        const select = document.querySelector("#costPresetSelect");
+        const preset = getCostPresets().find(item => item.id === select.value);
+        if (!preset || !window.confirm(`ลบชุดรายการ “${preset.name}” ใช่หรือไม่?`)) return;
+        localStorage.setItem(costPresetsKey, JSON.stringify(
+          getCostPresets().filter(item => item.id !== preset.id)
+        ));
+        activeCostPresetId = null;
+        renderCostPresets();
+      });
+
+    function refreshTodayRateInput() {
+      const dailyRates = getDailyRates();
+      const todayKey = new Date().toLocaleDateString();
+      todayRateInput.value = Object.prototype.hasOwnProperty.call(dailyRates, todayKey)
+        ? Number(dailyRates[todayKey]) || 0
+        : 0;
+    }
+
+    todayRateInput.addEventListener("input", () => {
+      const dailyRates = getDailyRates();
+      dailyRates[new Date().toLocaleDateString()] = Number(todayRateInput.value) || 0;
+      localStorage.setItem(dailyRatesKey, JSON.stringify(dailyRates));
+      update();
+      renderHistory();
+    });
+
+
+    runCountInput.addEventListener("wheel", event => {
+      event.preventDefault();
+      const current = Math.max(1, Math.floor(Number(runCountInput.value) || 1));
+      const next = Math.max(1, current + (event.deltaY < 0 ? 1 : -1));
+      if (next === current) return;
+      runCountInput.value = String(next);
+      update();
+    }, { passive: false });
+    runCountInput.addEventListener("input", update);
+
+    runCountInput.addEventListener("blur", () => {
+      if (!runCountInput.value || Number(runCountInput.value) < 1) {
+        runCountInput.value = "1";
+        update();
+      }
+    });
+
+    farmAmountInput.addEventListener("input", () => {
+      syncFarmFields("before");
+    });
+
+    farmAfterOcInput.addEventListener("input", () => {
+      syncFarmFields("after");
+    });
+
+    [farmAfterOcInput, farmAmountInput].forEach(input => {
+      input.addEventListener("keydown", event => {
+        if (event.key !== "Enter") return;
+        event.preventDefault();
+        document.querySelector("#saveButton").click();
+      });
+    });
+    items.addEventListener("input", update);
+    items.addEventListener("change", update);
+
+    items.addEventListener("click", event => {
+      if (event.target.classList.contains("remove")) {
+        event.target.closest(".cost-row").remove();
+        update();
+      }
+    });
+
+    document.querySelector("#bonusToggle")
+      .addEventListener("click", event => {
+        const button = event.currentTarget;
+        const isOn = button.getAttribute("aria-pressed") === "true";
+        const nextIsOn = !isOn;
+
+        button.setAttribute("aria-pressed", String(nextIsOn));
+        button.textContent = `OC 24% · ${nextIsOn ? "เปิด" : "ปิด"}`;
+        button.classList.toggle("off", !nextIsOn);
+
+        syncFarmFields("before");
+      });
+
+    const deleteDayButton = document.querySelector("#deleteDayButton");
+    const deleteDayModal = document.querySelector("#deleteDayModal");
+    const deleteAllDaysButton = document.querySelector("#deleteAllDaysButton");
+    const deleteHistoryDayConfirmModal = document.querySelector("#deleteHistoryDayConfirmModal");
+    document.body.append(deleteHistoryDayConfirmModal);
+    const deleteHistoryDayConfirmText = document.querySelector("#deleteHistoryDayConfirmText");
+    const confirmHistoryDayDelete = document.querySelector("#confirmHistoryDayDelete");
+    const cancelHistoryDayDelete = document.querySelector("#cancelHistoryDayDelete");
+
+    function deleteHistoryDay(dateKey) {
+      const dayEntries = getHistory().filter(entry =>
+        new Date(entry.createdAt).toLocaleDateString() === dateKey
+      );
+      if (!dayEntries.length) return;
+      saveDeletedHistoryDay(dateKey, dayEntries);
+      localStorage.setItem(historyKey, JSON.stringify(getHistory().filter(entry =>
+        new Date(entry.createdAt).toLocaleDateString() !== dateKey
+      )));
+      const dateIsoKey = localDateKey(new Date(dayEntries[0].createdAt));
+      localStorage.setItem(summaryArchiveKey, JSON.stringify(
+        getSummaryArchive().filter(item => item.dateKey !== dateIsoKey)
+      ));
+      const deletedSummaryDates = getDeletedSummaryArchiveDates();
+      deletedSummaryDates.delete(dateIsoKey);
+      localStorage.setItem(summaryArchiveDeletedKey, JSON.stringify([...deletedSummaryDates]));
+      collapsedHistoryDays.delete(dateKey);
+      const dailyRates = getDailyRates();
+      delete dailyRates[dateKey];
+      localStorage.setItem(dailyRatesKey, JSON.stringify(dailyRates));
+      const manualZ = getManualHistoryZAdjustments();
+      delete manualZ[dateKey];
+      localStorage.setItem(manualHistoryZAdjustmentsKey, JSON.stringify(manualZ));
+      const manualDollar = getManualHistoryDollarAdjustments();
+      delete manualDollar[dateKey];
+      localStorage.setItem(manualHistoryDollarAdjustmentsKey, JSON.stringify(manualDollar));
+      if (focusedHistoryDateKey === dateKey) focusedHistoryDateKey = null;
+      focusedHistoryPage = 1;
+      renderHistory();
+    }
+
+    confirmHistoryDayDelete.addEventListener("click", () => {
+      if (!pendingHistoryDeleteDateKey) return;
+      const dateKey = pendingHistoryDeleteDateKey;
+      pendingHistoryDeleteDateKey = null;
+      deleteHistoryDayConfirmModal.hidden = true;
+      deleteHistoryDay(dateKey);
+    });
+
+    cancelHistoryDayDelete.addEventListener("click", () => {
+      pendingHistoryDeleteDateKey = null;
+      deleteHistoryDayConfirmModal.hidden = true;
+    });
+
+    deleteHistoryDayConfirmModal.addEventListener("click", event => {
+      if (event.target !== deleteHistoryDayConfirmModal) return;
+      pendingHistoryDeleteDateKey = null;
+      deleteHistoryDayConfirmModal.hidden = true;
+    });
+
+
+            const restoreHistoryDayStatus = document.querySelector("#restoreHistoryDayStatus");
+    const restoreHistoryDayButton = document.querySelector("#restoreHistoryDayButton");
+
+    function getCurrentMonthDeletedDays() {
+      const now = new Date();
+      const monthKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}`;
+      return Object.values(getDeletedHistoryDays())
+        .filter(day => day.monthKey === monthKey && Array.isArray(day.entries) && day.entries.length)
+        .sort((a, b) => new Date(b.entries[0].createdAt) - new Date(a.entries[0].createdAt));
+    }
+
+    function refreshDeletedHistoryDays() {
+      const deletedDays = getCurrentMonthDeletedDays();
+      restoreHistoryDayStatus.textContent = deletedDays.length
+        ? `มี ${deletedDays.length} วันที่กู้คืนได้ในเดือนนี้`
+        : "ไม่มีวันที่ถูกลบในเดือนนี้";
+      restoreHistoryDayButton.disabled = deletedDays.length === 0;
+    }
+
+    const openDeleteDayModal = () => {
+      deleteAllDaysButton.disabled = getHistory().length === 0;
+      refreshDeletedHistoryDays();
+      deleteDayModal.hidden = false;
+    };
+
+    deleteDayButton.addEventListener("click", () => openDeleteDayModal());
+    restoreHistoryDayButton.addEventListener("click", () => {
+      const deletedDays = getCurrentMonthDeletedDays();
+      if (!deletedDays.length) return;
+
+      const history = getHistory();
+      const existingIds = new Set(history.map(entry => String(entry.id || entry.createdAt)));
+      const restoredEntries = [];
+      const rates = getDailyRates();
+      const manualZ = getManualHistoryZAdjustments();
+      const manualDollar = getManualHistoryDollarAdjustments();
+      const archive = getSummaryArchive();
+      const archiveDateKeys = new Set(archive.map(item => item.dateKey));
+      const deletedSummaryDates = getDeletedSummaryArchiveDates();
+      const deletedDaysByDate = getDeletedHistoryDays();
+
+      deletedDays.forEach(day => {
+        day.entries.forEach(entry => {
+          const id = String(entry.id || entry.createdAt);
+          if (!existingIds.has(id)) {
+            existingIds.add(id);
+            restoredEntries.push(entry);
+          }
+        });
+        if (day.hasDailyRate) rates[day.dateKey] = day.dailyRate;
+        if (day.hasManualZ) manualZ[day.dateKey] = day.manualZ;
+        else delete manualZ[day.dateKey];
+        if (day.hasManualDollar) manualDollar[day.dateKey] = day.manualDollar;
+        else delete manualDollar[day.dateKey];
+
+        day.summaryItems?.forEach(item => {
+          if (!archiveDateKeys.has(item.dateKey)) {
+            archive.push(item);
+            archiveDateKeys.add(item.dateKey);
+          }
+        });
+        const dateIsoKey = localDateKey(new Date(day.entries[0].createdAt));
+        if (day.summaryWasDeleted) deletedSummaryDates.add(dateIsoKey);
+        else deletedSummaryDates.delete(dateIsoKey);
+        collapsedHistoryDays.add(day.dateKey);
+        delete deletedDaysByDate[day.dateKey];
+      });
+
+      localStorage.setItem(historyKey, JSON.stringify([...history, ...restoredEntries]));
+      localStorage.setItem(dailyRatesKey, JSON.stringify(rates));
+      localStorage.setItem(manualHistoryZAdjustmentsKey, JSON.stringify(manualZ));
+      localStorage.setItem(manualHistoryDollarAdjustmentsKey, JSON.stringify(manualDollar));
+      localStorage.setItem(summaryArchiveKey, JSON.stringify(archive));
+      localStorage.setItem(summaryArchiveDeletedKey, JSON.stringify([...deletedSummaryDates]));
+      localStorage.setItem(deletedHistoryDaysKey, JSON.stringify(deletedDaysByDate));
+
+      historyPage = 1;
+      focusedHistoryDateKey = null;
+      focusedHistoryPage = 1;
+      summaryArchivePage = 1;
+      deleteDayModal.hidden = true;
+      renderSummaryArchive();
+      renderHistory();
+    });
+    document.querySelector("#cancelDeleteDay")
+      .addEventListener("click", () => {
+        deleteDayModal.hidden = true;
+      });
+
+    deleteDayModal.addEventListener("click", event => {
+      if (event.target === deleteDayModal) {
+        deleteDayModal.hidden = true;
+      }
+    });
+
+    deleteAllDaysButton.addEventListener("click", () => {
+      const history = getHistory();
+      if (history.length === 0) return;
+      if (!window.confirm("\u0e22\u0e37\u0e19\u0e22\u0e31\u0e19\u0e25\u0e1a\u0e1b\u0e23\u0e30\u0e27\u0e31\u0e15\u0e34\u0e17\u0e31\u0e49\u0e07\u0e2b\u0e21\u0e14?")) return;
+
+            const entriesByDate = new Map();
+      history.forEach(entry => {
+        const dateKey = new Date(entry.createdAt).toLocaleDateString();
+        if (!entriesByDate.has(dateKey)) entriesByDate.set(dateKey, []);
+        entriesByDate.get(dateKey).push(entry);
+      });
+      entriesByDate.forEach((entries, dateKey) => saveDeletedHistoryDay(dateKey, entries));
+localStorage.setItem(historyKey, JSON.stringify([]));
+      localStorage.removeItem(dailyRatesKey);
+      localStorage.removeItem(manualHistoryZAdjustmentsKey);
+      localStorage.removeItem(manualHistoryDollarAdjustmentsKey);
+      localStorage.removeItem(summaryArchiveKey);
+      localStorage.removeItem(summaryArchiveDeletedKey);
+      collapsedHistoryDays.clear();
+      historyPage = 1;
+      focusedHistoryDateKey = null;
+      focusedHistoryPage = 1;
+      summaryArchivePage = 1;
+      renderSummaryArchive();
+      deleteDayModal.hidden = true;
+      renderHistory();
+    });
+    rateEditValue.addEventListener("keydown", event => {
+      if (event.key !== "Enter") return;
+      event.preventDefault();
+      document.querySelector("#saveRateEdit").click();
+    });
+    document.querySelector("#cancelRateEdit")
+      .addEventListener("click", () => {
+        rateEditModal.hidden = true;
+      });
+
+    rateEditModal.addEventListener("click", event => {
+      if (event.target === rateEditModal) {
+        rateEditModal.hidden = true;
+      }
+    });
+
+    document.querySelector("#saveRateEdit")
+      .addEventListener("click", () => {
+        if (!activeRateDateKey) return;
+
+        const dailyRates = getDailyRates();
+        dailyRates[activeRateDateKey] = Number(rateEditValue.value) || 0;
+        localStorage.setItem(dailyRatesKey, JSON.stringify(dailyRates));
+
+        rateEditModal.hidden = true;
+        renderHistory();
+      });
+    document.querySelector("#historyFilter")
+      .addEventListener("change", () => {
+        historyPage = 1;
+        focusedHistoryDateKey = null;
+        focusedHistoryPage = 1;
+        renderHistory();
+      });
+
+    document.querySelector("#historyList")
+      .addEventListener("input", event => {
+        const input = event.target.closest(".history-day-rate-input");
+        if (!input) return;
+
+        const dateKey = input.dataset.dateKey;
+        const dayRate = Number(input.value) || 0;
+        const dailyRates = getDailyRates();
+
+        dailyRates[dateKey] = dayRate;
+        localStorage.setItem(dailyRatesKey, JSON.stringify(dailyRates));
+
+        const profitZ = Number(input.dataset.profitZ) || 0;
+        const profitBaht = profitZ / 1000000 * dayRate;
+        const bahtAmount = input.closest(".history-day")
+          .querySelector(".history-baht");
+
+        bahtAmount.dataset.bahtValue = profitBaht;
+        const bahtValue = bahtAmount.querySelector(".history-baht-value");
+        bahtValue.classList.toggle("negative", profitBaht < 0);
+        bahtValue.textContent = `${profitBaht < 0 ? "-" : ""}${formatNumber(Math.abs(profitBaht))}`;
+
+  
+      });
+
+    document.querySelector("#historyList")
+      .addEventListener("keydown", event => {
+        const rateInput = event.target.closest(".history-day-rate-input");
+        if (!rateInput || event.key !== "Enter") return;
+        event.preventDefault();
+        rateInput.click();
+      });
+    document.querySelector("#historyList")
+      .addEventListener("click", event => {
+
+        const toggleButton = event.target.closest(".toggle-history");
+
+        if (toggleButton) {
+          const dateKey = toggleButton.dataset.dateKey;
+
+          if (collapsedHistoryDays.has(dateKey)) {
+            getHistory().forEach(entry => {
+              collapsedHistoryDays.add(new Date(entry.createdAt).toLocaleDateString());
+            });
+            collapsedHistoryDays.delete(dateKey);
+            focusedHistoryDateKey = dateKey;
+            focusedHistoryPage = 1;
+          } else {
+            collapsedHistoryDays.add(dateKey);
+            focusedHistoryDateKey = null;
+            focusedHistoryPage = 1;
+          }
+
+          renderHistory();
+          return;
+        }
+
+        const deleteButton = event.target.closest(".delete-history");
+        if (!deleteButton) return;
+
+        const idToDelete = deleteButton.dataset.id;
+
+        const updatedHistory = getHistory().filter(entry =>
+          String(entry.id || entry.createdAt) !== idToDelete
+        );
+
+        localStorage.setItem(historyKey, JSON.stringify(updatedHistory));
+        renderHistory();
+      });
+
+    document.querySelector("#saveButton")
+      .addEventListener("click", () => {
+        const savedAt = Date.now();
+        const history = getHistory();
+        const todayKey = localDateKey(new Date(savedAt));
+        const previousSavedAt = history.reduce((latest, entry) => {
+          const createdAt = new Date(entry.createdAt);
+          if (Number.isNaN(createdAt.getTime()) || localDateKey(createdAt) !== todayKey) return latest;
+          return Math.max(latest, createdAt.getTime());
+        }, 0);
+        const elapsedMs = previousSavedAt > 0
+          ? Math.max(0, savedAt - previousSavedAt)
+          : 0;
+        const result = calculate();
+
+        const entry = {
+          id: `${Date.now()}-${Math.random().toString(16).slice(2)}`,
+          createdAt: new Date(savedAt).toISOString(),
+          elapsedMs,
+          runCount: result.runCount,
+          farmAmount: result.totalFarm,
+          totalCost: result.totalCost,
+          bonus: result.bonus,
+          adjustedAmount: result.adjustedAmount,
+          net: result.net,
+          bonusEnabled: result.bonusEnabled,
+          exchangeRate: Number(todayRateInput.value) || 0
+        };
+
+        history.push(entry);
+        localStorage.setItem(historyKey, JSON.stringify(history));
+
+        farmAfterOcInput.value = "0";
+        farmAmountInput.value = "0";
+        runCountInput.value = "1";
+        update();
+        collapsedHistoryDays.add(new Date(savedAt).toLocaleDateString());
+       
+        focusedHistoryDateKey = null;
+        focusedHistoryPage = 1; renderHistory();
+      });
+
+        const historyPanel = document.querySelector(".history-panel");
+    const historyPageToggle = document.querySelector("#historyPageToggle");
+    historyPageToggle.addEventListener("click", () => {
+      const isBlank = historyPanel.classList.toggle("blank-page");
+      historyPageToggle.setAttribute("aria-pressed", String(isBlank));
+      historyPageToggle.textContent = isBlank
+        ? "\u0e0b\u0e48\u0e2d\u0e19\u0e1b\u0e23\u0e30\u0e27\u0e31\u0e15\u0e34"
+        : "\u0e41\u0e2a\u0e14\u0e07\u0e1b\u0e23\u0e30\u0e27\u0e31\u0e15\u0e34";
+      if (isBlank) {
+        archiveCompletedDays();
+        renderSummaryArchive();
+      }
+    });
+function seed123DemoHistory() {
+      if (localStorage.getItem(historyKey)) return;
+
+      const demoEntries = [];
+      const demoRates = {};
+      const today = new Date();
+      for (let daysAgo = 9; daysAgo >= 0; daysAgo--) {
+        const date = new Date(
+          today.getFullYear(), today.getMonth(), today.getDate() - daysAgo, 12
+        );
+        const dateKey = date.toLocaleDateString();
+        demoRates[dateKey] = 300;
+        demoEntries.push({
+          id: `demo-${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`,
+          createdAt: date.toISOString(),
+          elapsedMs: 60000,
+          runCount: 1,
+          farmAmount: 200000,
+          totalCost: 75000,
+          bonus: 0,
+          adjustedAmount: 200000,
+          net: 125000,
+          bonusEnabled: false,
+          exchangeRate: 300
+        });
+      }
+      localStorage.setItem(historyKey, JSON.stringify(demoEntries));
+      localStorage.setItem(dailyRatesKey, JSON.stringify(demoRates));
+    }
+    function copyLatestTodayEntryToYesterdayOnce() {
+      const today = new Date();
+      const todayKey = today.toLocaleDateString();
+      const yesterday = new Date(today);
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayKey = yesterday.toLocaleDateString();
+      const todayStamp = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+      const markerKey = `${historyKey}-copied-entry-once`;
+      const previousMarkerKey = `${historyKey}-copied-entry-${todayStamp}`;
+      if (localStorage.getItem(markerKey)) {
+        document.querySelector("#historyFilter").value = "today";
+        return;
+      }
+      if (localStorage.getItem(previousMarkerKey)) {
+        localStorage.setItem(markerKey, "true");
+        return;
+      }
+      if (localStorage.getItem(markerKey)) {
+        document.querySelector("#historyFilter").value = "today";
+        return;
+      }
+
+      const history = getHistory();
+      const latestTodayEntry = history
+        .filter(entry => new Date(entry.createdAt).toLocaleDateString() === todayKey)
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+      if (!latestTodayEntry) return;
+
+      const copiedDate = new Date(latestTodayEntry.createdAt);
+      copiedDate.setDate(copiedDate.getDate() - 1);
+      const copiedEntry = {
+        ...latestTodayEntry,
+        id: `${latestTodayEntry.id || latestTodayEntry.createdAt}-copy-${Date.now()}`,
+        createdAt: copiedDate.toISOString()
+      };
+      history.push(copiedEntry);
+      localStorage.setItem(historyKey, JSON.stringify(history));
+      localStorage.setItem(markerKey, "true");
+    }
+    // User accounts start with their own blank history if they have no saved data.
+    function copyLatestTodayEntryToFivePreviousDaysOnce() {
+      const today = new Date();
+      const todayKey = today.toLocaleDateString();
+      const todayStamp = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+     
+      const globalMarkerKey = `${historyKey}-copied-five-days-once`;
+      if (localStorage.getItem(globalMarkerKey)) return;
+      const alreadyRanToday = [1, 2, 3, 4].every(daysAgo =>
+        localStorage.getItem(`${historyKey}-copied-day-${todayStamp}-${daysAgo}`)
+      );
+      if (alreadyRanToday) {
+        localStorage.setItem(globalMarkerKey, "true");
+        return;
+      } const history = getHistory();
+      const source = history
+        .filter(entry => new Date(entry.createdAt).toLocaleDateString() === todayKey)
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+      if (!source) return;
+
+      let changed = false;
+      for (let daysAgo = 1; daysAgo <= 5; daysAgo++) {
+        const targetDate = new Date(today);
+        targetDate.setDate(targetDate.getDate() - daysAgo);
+        const targetKey = targetDate.toLocaleDateString();
+        const markerKey = `${historyKey}-copied-day-${todayStamp}-${daysAgo}`;
+        if (localStorage.getItem(markerKey)) continue;
+
+        const hasPreviousCopy = daysAgo === 1 && history.some(entry =>
+          new Date(entry.createdAt).toLocaleDateString() === targetKey
+          && String(entry.id || "").includes("-copy-")
+        );
+        if (!hasPreviousCopy) {
+          const copiedDate = new Date(source.createdAt);
+          copiedDate.setDate(copiedDate.getDate() - daysAgo);
+          history.push({
+            ...source,
+            id: `${source.id || source.createdAt}-copy-${todayStamp}-${daysAgo}`,
+            createdAt: copiedDate.toISOString()
+          });
+          changed = true;
+        }
+        localStorage.setItem(markerKey, "true");
+      }
+      if (changed) localStorage.setItem(historyKey, JSON.stringify(history));
+      localStorage.setItem(globalMarkerKey, "true");
+    }
+    copyLatestTodayEntryToYesterdayOnce();
+    copyLatestTodayEntryToFivePreviousDaysOnce();
+    function seedPaginationSampleDaysOnce() {
+      const markerKey = `${historyKey}-pagination-sample-twelve-days-v2`;
+      if (localStorage.getItem(markerKey)) {
+        document.querySelector("#historyFilter").value = "today";
+        return;
+      }
+      const history = getHistory();
+      const todayKey = new Date().toLocaleDateString();
+      const source = history
+        .filter(entry => new Date(entry.createdAt).toLocaleDateString() === todayKey)
+        .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt))[0];
+      if (!source) return;
+
+      const dailyRates = getDailyRates();
+      const today = new Date();
+      const todayStamp = `${today.getFullYear()}-${today.getMonth() + 1}-${today.getDate()}`;
+      let changed = false;
+      for (let daysAgo = 1; daysAgo <= 11; daysAgo++) {
+        const sampleDate = new Date(source.createdAt);
+        sampleDate.setDate(sampleDate.getDate() - daysAgo);
+        const dateKey = sampleDate.toLocaleDateString();
+        if (!history.some(entry => new Date(entry.createdAt).toLocaleDateString() === dateKey)) {
+          history.push({
+            ...source,
+            id: `pagination-sample-${todayStamp}-${daysAgo}`,
+            createdAt: sampleDate.toISOString()
+          });
+          changed = true;
+        }
+        if (!Object.prototype.hasOwnProperty.call(dailyRates, dateKey)) {
+          dailyRates[dateKey] = Number(source.exchangeRate) || 0;
+        }
+      }
+      if (changed) localStorage.setItem(historyKey, JSON.stringify(history));
+      localStorage.setItem(dailyRatesKey, JSON.stringify(dailyRates));
+      localStorage.setItem(markerKey, "true");
+      document.querySelector("#historyFilter").value = "today";
+    }
+    // Avoid adding shared-looking sample records to a new user's private history.
+    syncFarmFields("before");
+    renderCostPresets();
+    addRow();
+    refreshTodayRateInput();
+
+    update();
+    getHistory().forEach(entry => {
+      collapsedHistoryDays.add(new Date(entry.createdAt).toLocaleDateString());
+    });
+    renderHistory();
+    let displayedHistoryDateKey = localDateKey(new Date());
+    setInterval(() => {
+      const todayKey = localDateKey(new Date());
+      if (todayKey === displayedHistoryDateKey) return;
+      displayedHistoryDateKey = todayKey;
+      renderHistory();
+    }, 30000);
+    setInterval(() => {
+      archiveCompletedDays();
+      renderSummaryArchive();
+    }, 60000);
+    document.getElementById("logoutButton")?.addEventListener("click", async () => {
+      try {
+        await fetch("/api/logout", { method: "POST", credentials: "same-origin" });
+      } finally {
+        window.location.assign("/");
+      }
+    });
+    })().catch(error => {
+      console.error("ไม่สามารถโหลดข้อมูลบัญชีได้", error);
+      window.location.assign("/");
+    });
+  </script>
+</body>
+</html>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

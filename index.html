@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#141414">
+  <title>เข้าสู่ระบบ | Northstar</title>
+  <style>
+    :root { color-scheme: dark; --ink:#f3f4f6; --muted:#c6d5e8; --accent:#d39a28; --line:#62543c; --paper:#24221f; }
+    * { box-sizing:border-box }
+    body { margin:0; min-height:100vh; font-family:Inter,"Noto Sans Thai",Tahoma,Arial,sans-serif; color:var(--ink); background:#141414; }
+    .shell { min-height:100vh; display:grid;grid-template-columns:1fr; }
+    .main { min-height:100vh;display:flex;align-items:center;justify-content:center;padding:48px 26px; }
+    .card { width:min(100%,450px);background:var(--paper);border:1px solid #62543c;border-radius:18px;padding:clamp(25px,4vw,42px);box-shadow:0 18px 55px #0005; }
+    .mobile-brand { display:none;color:#f0b429;font-weight:750;align-items:center;gap:9px;margin-bottom:27px }
+    .mobile-brand .brand-mark { background:#3b3021 }
+    h2 { margin:0;font-size:27px;letter-spacing:-.5px }
+    .card[data-mode="login"] #heading { display:none }
+    .card[data-mode="register"] #heading { text-align:center }
+    .card[data-mode="register"] { padding-top:14px;transform:translateY(-14px) }
+    .switch { display:flex;padding:4px;background:#34302a;border:1px solid #62543c;border-radius:11px;margin-bottom:23px;gap:4px }
+    .switch button { flex:1;border:0;background:transparent;border-radius:8px;padding:10px;color:#c6bda8;font:600 14px inherit;cursor:pointer }
+    .switch button.active { color:#f6dfab;background:#4a402f;box-shadow:0 2px 7px #0005 }
+    .field { margin:15px 0 }
+    label { display:block;font-size:13px;font-weight:650;margin-bottom:7px }
+    input { width:100%;height:46px;border:1px solid var(--line);border-radius:9px;padding:0 13px;font:inherit;font-size:14px;color:var(--ink);outline:none;background:#201e1b;transition:border .16s,box-shadow .16s }
+    input:focus { border-color:#d39a28;box-shadow:0 0 0 3px #d39a2829 }
+    input::placeholder { color:#a89b82 }
+    .password-wrap { position:relative }
+    .password-wrap input { padding-right:72px }
+    .reveal { position:absolute;right:9px;top:50%;transform:translateY(-50%);border:0;background:none;color:#f0b429;font:600 12px inherit;cursor:pointer;padding:6px }
+    .row { display:flex;align-items:center;justify-content:space-between;gap:12px;margin:13px 0 20px;font-size:12px;color:var(--muted) }
+    #loginOptions[hidden] { display:none }
+    .remember { display:flex;align-items:center;gap:7px }
+    .remember input { width:15px;height:15px;margin:0;accent-color:#d39a28 }
+    a { color:#f0b429;text-decoration:none;font-weight:600 }
+    a:hover { text-decoration:underline }
+    .submit { width:100%;height:47px;border:1px solid #c38c24;border-radius:9px;background:linear-gradient(100deg,#b57b16,#d39a28);color:#171717;font:700 14px inherit;cursor:pointer;box-shadow:0 7px 15px #0004;transition:transform .15s,background .15s }
+    .submit:hover { background:linear-gradient(100deg,#c58b1d,#e1a72f);transform:translateY(-1px) }
+    .google { width:100%;height:44px;border:1px solid var(--line);border-radius:9px;background:#201e1b;color:#eee0c1;font:600 13px inherit;cursor:pointer }
+    .notice { display:none;margin:14px 0 0;padding:10px 12px;border:1px solid #40533e;border-radius:8px;background:#203b31;color:#9af0be;font-size:12px;line-height:1.5 }
+    .notice.show { display:block }
+    .notice.error { border-color:#82444e;background:#43262b;color:#ffb4bb }
+    .dialog-backdrop { position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:20px;background:#000a }
+    .dialog-backdrop[hidden] { display:none }
+    .dialog { width:min(100%,380px);padding:25px;background:var(--paper);border:1px solid var(--line);border-radius:16px;box-shadow:0 20px 60px #0009;text-align:center }
+    .dialog h2 { font-size:21px }
+    .dialog p { margin:12px 0 22px;color:var(--muted);font-size:14px;line-height:1.6 }
+    .dialog button { width:100%;height:43px;border:1px solid #c38c24;border-radius:9px;background:linear-gradient(100deg,#b57b16,#d39a28);color:#171717;font:700 14px inherit;cursor:pointer }
+    @media(max-width:800px) { .main{padding:24px 16px}.card{box-shadow:0 14px 45px #0006}.mobile-brand{display:flex} }
+    @media(max-width:420px) { .card{padding:24px 20px;border-radius:17px}h2{font-size:24px} }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <main class="main">
+      <section class="card" data-mode="login" aria-labelledby="heading">
+        <div class="mobile-brand"><span class="brand-mark">✦</span> northstar</div>
+        <h2 id="heading">ยินดีต้อนรับกลับ</h2>
+        <div class="switch" role="tablist" aria-label="เลือกรูปแบบบัญชี">
+          <button class="active" id="loginTab" type="button" role="tab" aria-selected="true">เข้าสู่ระบบ</button>
+          <button id="registerTab" type="button" role="tab" aria-selected="false">สร้างบัญชี</button>
+        </div>
+        <form id="accountForm" autocomplete="off">
+          <div class="field" id="nameField" hidden>
+            <label for="name">ID</label>
+            <input id="name" name="registration-id" autocomplete="off" placeholder="เช่น northstar01">
+          </div>
+          <div class="field" id="loginIdField">
+            <label for="loginId">ID</label>
+            <input id="loginId" name="login-id" type="text" autocomplete="off" placeholder="กรอก ID ของคุณ" required>
+          </div>
+          <div class="field">
+            <label for="password">รหัสผ่าน</label>
+            <div class="password-wrap">
+              <input id="password" name="account-secret" type="password" autocomplete="off" placeholder="อย่างน้อย 8 ตัวอักษร" minlength="8" required>
+              <button class="reveal" type="button" id="reveal">แสดง</button>
+            </div>
+          </div>
+          <div class="field" id="confirmPasswordField" hidden>
+            <label for="confirmPassword">ยืนยันรหัสผ่าน</label>
+            <input id="confirmPassword" name="secret-confirmation" type="password" autocomplete="off" placeholder="กรอกรหัสผ่านอีกครั้ง" minlength="8">
+          </div>
+          <div class="row" id="loginOptions">
+            <label class="remember"><input id="remember" type="checkbox" name="remember"> จดจำฉันไว้</label>
+            <a href="#" id="forgot">ลืมรหัสผ่าน?</a>
+          </div>
+          <button class="submit" id="submit" type="submit">เข้าสู่ระบบ</button>
+          <div class="notice" id="notice" role="status"></div>
+        </form>
+        <div class="notice" id="signedIn" role="status" hidden></div>
+        <button class="google" type="button" id="logout" hidden style="margin-top:12px">ออกจากระบบ</button>
+      </section>
+    </main>
+  </div>
+  <div class="dialog-backdrop" id="forgotDialog" hidden>
+    <section class="dialog" role="dialog" aria-modal="true" aria-labelledby="forgotTitle" aria-describedby="forgotMessage">
+      <h2 id="forgotTitle">ลืมรหัสผ่าน?</h2>
+      <p id="forgotMessage">กรุณาติดต่อแอดมินเพื่อขอตั้งรหัสผ่านใหม่</p>
+      <button type="button" id="closeForgotDialog">ตกลง</button>
+    </section>
+  </div>
+  <script>
+    const loginTab = document.querySelector('#loginTab');
+    const registerTab = document.querySelector('#registerTab');
+    const nameField = document.querySelector('#nameField');
+    const password = document.querySelector('#password');
+    const notice = document.querySelector('#notice');
+    let mode = 'login';
+    function setMode(next) {
+      mode = next;
+      const registering = mode === 'register';
+      document.querySelector('.card').dataset.mode = mode;
+      loginTab.classList.toggle('active', !registering);
+      registerTab.classList.toggle('active', registering);
+      loginTab.setAttribute('aria-selected', String(!registering));
+      registerTab.setAttribute('aria-selected', String(registering));
+      nameField.hidden = !registering;
+      document.querySelector('#name').required = registering;
+      document.querySelector('#loginIdField').hidden = registering;
+      document.querySelector('#loginId').required = !registering;
+      const confirmPassword = document.querySelector('#confirmPassword');
+      document.querySelector('#confirmPasswordField').hidden = !registering;
+      confirmPassword.required = registering;
+      document.querySelector('#heading').textContent = registering ? 'สร้างบัญชีใหม่' : 'ยินดีต้อนรับกลับ';
+      document.querySelector('#submit').textContent = registering ? 'สร้างบัญชี' : 'เข้าสู่ระบบ';
+      document.querySelector('#loginOptions').hidden = registering;
+      document.querySelector('#loginId').value = '';
+      document.querySelector('#name').value = '';
+      password.value = '';
+      password.type = 'password';
+      document.querySelector('#reveal').textContent = 'แสดง';
+      confirmPassword.value = '';
+      confirmPassword.type = 'password';
+      document.querySelector('#remember').checked = false;
+      notice.classList.remove('show', 'error');
+    }
+    loginTab.addEventListener('click', () => setMode('login'));
+    registerTab.addEventListener('click', () => setMode('register'));
+    document.querySelector('#reveal').addEventListener('click', (event) => {
+      const shown = password.type === 'text';
+      password.type = shown ? 'password' : 'text';
+      if (mode === 'register') document.querySelector('#confirmPassword').type = shown ? 'password' : 'text';
+      event.currentTarget.textContent = shown ? 'แสดง' : 'ซ่อน';
+    });
+    const form = document.querySelector('#accountForm');
+    const signedIn = document.querySelector('#signedIn');
+    function clearAccountForm() {
+      form.reset();
+      document.querySelector('#loginId').value = '';
+      document.querySelector('#name').value = '';
+      password.value = '';
+      password.type = 'password';
+      document.querySelector('#reveal').textContent = 'แสดง';
+      document.querySelector('#confirmPassword').value = '';
+      document.querySelector('#confirmPassword').type = 'password';
+    }
+    clearAccountForm();
+    window.addEventListener('pageshow', () => {
+      clearAccountForm();
+      window.setTimeout(clearAccountForm, 150);
+    });
+    function showNotice(message, error = false) {
+      notice.textContent = message;
+      notice.classList.toggle('error', error);
+      notice.classList.add('show');
+    }
+    function showSignedIn(user) {
+      form.hidden = true;
+      signedIn.textContent = `เข้าสู่ระบบแล้ว ยินดีต้อนรับ ${user.name} (${user.email})`;
+      signedIn.classList.add('show');
+      signedIn.hidden = false;
+      document.querySelector('#logout').hidden = false;
+    }
+    async function request(path, data) {
+      const response = await fetch(path, {
+        method: data ? 'POST' : 'GET',
+        headers: data ? { 'Content-Type': 'application/json' } : {},
+        body: data ? JSON.stringify(data) : undefined,
+        credentials: 'same-origin'
+      });
+      const result = await response.json();
+      if (!response.ok) throw new Error(result.error || 'เกิดข้อผิดพลาด');
+      return result;
+    }
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      if (!form.reportValidity()) return;
+      const button = document.querySelector('#submit');
+      button.disabled = true;
+      button.textContent = 'กำลังดำเนินการ...';
+      notice.classList.remove('show', 'error');
+      try {
+        const values = new FormData(form);
+        const payload = { password: password.value };
+        if (mode === 'register') {
+          payload.name = document.querySelector('#name').value;
+          if (password.value !== document.querySelector('#confirmPassword').value) {
+            showNotice('รหัสผ่านทั้งสองช่องไม่ตรงกัน', true);
+            return;
+          }
+        } else {
+          payload.id = document.querySelector('#loginId').value;
+          payload.remember = values.get('remember') === 'on';
+        }
+        const result = await request(mode === 'register' ? '/api/register' : '/api/login', payload);
+        if (mode === 'register') {
+          const message = result.message || 'สร้างบัญชีแล้ว กรุณาเข้าสู่ระบบ';
+          setMode('login');
+          clearAccountForm();
+          showNotice(message);
+          return;
+        }
+        showSignedIn(result.user);
+        window.location.assign('/ฟาม.html');
+      } catch (error) {
+        const message = error.message === 'Failed to fetch'
+          ? 'ติดต่อเซิร์ฟเวอร์ไม่ได้ กรุณาเปิดเว็บด้วยคำสั่ง node server.mjs'
+          : error.message;
+        showNotice(message, true);
+      } finally {
+        button.disabled = false;
+        button.textContent = mode === 'register' ? 'สร้างบัญชี' : 'เข้าสู่ระบบ';
+      }
+    });
+    document.querySelector('#forgot').addEventListener('click', (event) => {
+      event.preventDefault();
+      document.querySelector('#forgotDialog').hidden = false;
+      document.querySelector('#closeForgotDialog').focus();
+    });
+    document.querySelector('#closeForgotDialog').addEventListener('click', () => {
+      document.querySelector('#forgotDialog').hidden = true;
+      document.querySelector('#forgot').focus();
+    });
+    document.querySelector('#forgotDialog').addEventListener('click', (event) => {
+      if (event.target.id === 'forgotDialog') event.currentTarget.hidden = true;
+    });
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape') document.querySelector('#forgotDialog').hidden = true;
+    });
+    document.querySelector('#logout').addEventListener('click', async () => {
+      try { await request('/api/logout', {}); } catch { /* The local session will expire on its own. */ }
+      window.location.reload();
+    });
+    request('/api/me').then(({ user }) => {
+      if (user) window.location.assign(user.hasAccess ? '/ฟาม.html' : '/expired.html');
+    }).catch(() => {});
+  </script>
+</body>
+</html>
