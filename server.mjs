@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { mkdirSync } from 'node:fs';
-import { resolve, dirname, extname } from 'node:path';
+import { resolve, dirname, extname, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { createHash, randomBytes, scrypt as scryptCallback, timingSafeEqual } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
@@ -392,7 +392,7 @@ const server = createServer(async (req, res) => {
       return res.end();
     }
     const filePath = resolve(here, `.${requested}`);
-    if (!filePath.startsWith(here + '\\') && filePath !== here) return sendJson(res, 403, { error: 'Forbidden' });
+    if (filePath !== here && !filePath.startsWith(here + sep)) return sendJson(res, 403, { error: 'Forbidden' });
     const content = await readFile(filePath);
     res.writeHead(200, { 'Content-Type': mimeTypes[extname(filePath)] || 'application/octet-stream', 'X-Content-Type-Options': 'nosniff' });
     if (req.method === 'HEAD') return res.end();
